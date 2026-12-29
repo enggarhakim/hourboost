@@ -12,10 +12,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -35,6 +32,8 @@ import id.nggr.hourboost.data.repository.SettingsRepository
 import id.nggr.hourboost.notification.IdleNotifications
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
+import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.TerminalDialog
 import id.nggr.hourboost.ui.home.HomeScreen
 import id.nggr.hourboost.ui.home.HomeViewModel
 import id.nggr.hourboost.ui.login.LoginScreen
@@ -139,20 +138,15 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Disclosure() = AlertDialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(stringResource(R.string.disclosure_title)) },
-        text = { Text(stringResource(R.string.disclosure_body)) },
-        confirmButton = {
-            TextButton(onClick = { save { acceptDisclosure() } }) {
-                Text(stringResource(R.string.disclosure_accept))
-            }
+    private fun Disclosure() = TerminalDialog(
+        title = stringResource(R.string.disclosure_title),
+        onDismiss = {},
+        dismissible = false,
+        actions = {
+            Command(stringResource(R.string.disclosure_leave), ::finish)
+            Command(stringResource(R.string.disclosure_accept), { save { acceptDisclosure() } })
         },
-        dismissButton = {
-            TextButton(onClick = ::finish) { Text(stringResource(R.string.disclosure_leave)) }
-        },
-    )
+    ) { Text(stringResource(R.string.disclosure_body)) }
 
     private fun startIdle() {
         val permission = Manifest.permission.POST_NOTIFICATIONS

@@ -1,8 +1,6 @@
 package id.nggr.hourboost.ui.login
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,20 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,8 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -47,14 +37,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
 import id.nggr.hourboost.steam.GuardChallenge
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
-import id.nggr.hourboost.ui.components.ActionIcon
-import id.nggr.hourboost.ui.components.Banner
+import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.Gutter
+import id.nggr.hourboost.ui.components.Heading
+import id.nggr.hourboost.ui.components.LineHeight
+import id.nggr.hourboost.ui.components.Mark
+import id.nggr.hourboost.ui.components.Prompt
+import id.nggr.hourboost.ui.components.Warning
 import id.nggr.hourboost.ui.components.noticeText
 import id.nggr.hourboost.ui.components.signInErrorText
+import id.nggr.hourboost.ui.theme.Palette
 
 @Composable
 fun LoginScreen(
@@ -64,37 +61,24 @@ fun LoginScreen(
     onCancel: () -> Unit,
     onDismissNotice: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(bottom = 8.dp),
-            ) {
-                Image(painterResource(R.drawable.ic_mark), contentDescription = null, Modifier.size(40.dp))
-                Column {
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        stringResource(R.string.login_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            state.notice?.let { Banner(stringResource(noticeText(it)), onDismissNotice) }
-
-            val guard = state.guard
-            if (guard == null) {
-                Credentials(state, onSignIn, onCancel)
-            } else {
-                SteamGuard(guard, onSubmitCode, onCancel)
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Gutter),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Heading("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}")
+        Text(stringResource(R.string.login_subtitle), color = Palette.TextMuted)
+        state.notice?.let {
+            Warning(stringResource(noticeText(it)), stringResource(R.string.dismiss), onDismissNotice)
+        }
+        val guard = state.guard
+        if (guard == null) {
+            Credentials(state, onSignIn, onCancel)
+        } else {
+            SteamGuard(guard, onSubmitCode, onCancel)
         }
     }
 }
@@ -120,11 +104,12 @@ private fun Credentials(
         }
     }
 
-    OutlinedTextField(
+    Prompt(
         value = username,
         onValueChange = { username = it },
-        label = { Text(stringResource(R.string.username)) },
-        singleLine = true,
+        prompt = "user>",
+        label = stringResource(R.string.username),
+        placeholder = stringResource(R.string.username),
         enabled = !busy,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
@@ -132,53 +117,47 @@ private fun Credentials(
             keyboardType = KeyboardType.Ascii,
             imeAction = ImeAction.Next,
         ),
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
+        modifier = Modifier.semantics { contentType = ContentType.Username },
     )
-    OutlinedTextField(
+    Prompt(
         value = password,
         onValueChange = { password = it },
-        label = { Text(stringResource(R.string.password)) },
-        singleLine = true,
+        prompt = "pass>",
+        label = stringResource(R.string.password),
+        placeholder = stringResource(R.string.password),
         enabled = !busy,
         visualTransformation =
-        if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            ActionIcon(
-                icon = if (showPassword) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
-                label = if (showPassword) R.string.hide_password else R.string.show_password,
-                onClick = { showPassword = !showPassword },
-            )
-        },
+        if (showPassword) VisualTransformation.None else PasswordVisualTransformation('*'),
         keyboardOptions = KeyboardOptions(
             autoCorrectEnabled = false,
             keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Go,
         ),
         keyboardActions = KeyboardActions(onGo = { submit() }),
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
-    )
+        modifier = Modifier.semantics { contentType = ContentType.Password },
+    ) {
+        Command(
+            stringResource(if (showPassword) R.string.hide_password else R.string.show_password),
+            { showPassword = !showPassword },
+        )
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .toggleable(rememberMe, enabled = !busy, role = Role.Checkbox) { rememberMe = it },
+            .toggleable(rememberMe, enabled = !busy, role = Role.Checkbox) { rememberMe = it }
+            .heightIn(min = LineHeight),
     ) {
-        Checkbox(checked = rememberMe, onCheckedChange = null, enabled = !busy)
-        Text(stringResource(R.string.remember_session), Modifier.padding(start = 12.dp))
+        Mark(if (rememberMe) "[x]" else "[ ]", rememberMe)
+        Text(stringResource(R.string.remember_session))
     }
-    state.signInError?.let { ErrorText(stringResource(signInErrorText(it))) }
-    Button(
-        onClick = submit,
-        enabled = canSubmit,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) {
-        Text(stringResource(R.string.sign_in))
-    }
+    state.signInError?.let { Output("! ${stringResource(signInErrorText(it))}", Palette.Error) }
     if (busy) {
-        Progress(stringResource(R.string.status_signing_in))
-        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        Output(stringResource(R.string.status_signing_in) + "...", Palette.Warning)
+        Command(stringResource(R.string.cancel), onCancel)
+    } else {
+        Command(stringResource(R.string.sign_in), submit, enabled = canSubmit)
     }
 }
 
@@ -188,7 +167,7 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
     val canSubmit = code.length >= 5 && !guard.checkingCode
     val submit = { if (canSubmit) onSubmitCode(code) }
 
-    Text(stringResource(R.string.guard_title), style = MaterialTheme.typography.titleMedium)
+    Heading("# ${stringResource(R.string.guard_title)}")
     val hint = guard.emailHint
     Text(
         when {
@@ -200,17 +179,14 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
             guard.canApproveInApp -> stringResource(R.string.guard_code_or_approve)
             else -> stringResource(R.string.guard_code)
         },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
     )
     if (guard.codeType != null) {
-        OutlinedTextField(
+        Prompt(
             value = code,
             onValueChange = { text -> code = text.filter(Char::isLetterOrDigit).uppercase().take(8) },
-            label = { Text(stringResource(R.string.guard_code_label)) },
-            singleLine = true,
+            prompt = "code>",
+            label = stringResource(R.string.guard_code_label),
             enabled = !guard.checkingCode,
-            isError = guard.lastCodeWasWrong,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Characters,
                 autoCorrectEnabled = false,
@@ -218,44 +194,23 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.fillMaxWidth(),
         )
-        if (guard.lastCodeWasWrong) ErrorText(stringResource(R.string.guard_wrong))
-        Button(
-            onClick = submit,
-            enabled = canSubmit,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.guard_submit))
-        }
+        if (guard.lastCodeWasWrong) Output("! ${stringResource(R.string.guard_wrong)}", Palette.Error)
     }
     if (guard.checkingCode) {
-        Progress(stringResource(R.string.guard_checking))
+        Output(stringResource(R.string.guard_checking) + "...", Palette.Warning)
     } else if (guard.canApproveInApp) {
-        Progress(stringResource(R.string.guard_waiting))
+        Output(stringResource(R.string.guard_waiting) + "...", Palette.Warning)
     }
-    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+    Row {
+        if (guard.codeType != null) {
+            Command(stringResource(R.string.guard_submit), submit, enabled = canSubmit)
+        }
+        Command(stringResource(R.string.cancel), onCancel)
+    }
 }
 
+/** A line that screen readers announce when it appears. */
 @Composable
-private fun ErrorText(text: String) = Text(
-    text,
-    color = MaterialTheme.colorScheme.error,
-    style = MaterialTheme.typography.bodyMedium,
-    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-)
-
-@Composable
-private fun Progress(text: String) = Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
-) {
-    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
-}
+private fun Output(text: String, color: Color) =
+    Text(text, color = color, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

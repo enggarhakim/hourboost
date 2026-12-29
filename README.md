@@ -1,7 +1,24 @@
 # HourBoost
 
-A small native Android app that idles games on your own Steam account. It talks to Steam directly from
-the phone: no computer, server, root access or Web API key.
+A small native Android app that idles games on your own Steam account, with a compact terminal-style
+interface and no images. It talks to Steam directly from the phone: no computer, server, root access or
+Web API key.
+
+```
+HourBoost                    [settings]
+user    your name
+steam   connected
+idle    idling, games: 2
+time    01:23:45 on this phone, not Steam playtime
+/ title or app id
+[all] [none] [sort: playtime] [add] [refresh]
+---------------------------------------
+[x] A game                    * 1,000 h
+[x] Another game                * 500 h
+[ ] A third game                 12.5 h
+---------------------------------------
+2/32 selected               [stop idle]
+```
 
 **Unofficial.** HourBoost is not affiliated with Valve. Raising playtime automatically may violate the
 Steam Subscriber Agreement and could lead to restrictions on your account. No tool can rule that out.
@@ -33,4 +50,17 @@ Android Keystore. There is no tracking, and the app contacts only Steam.
 [BUILD.md](BUILD.md) · [CHANGELOG.md](CHANGELOG.md) · [docs/RESEARCH.md](docs/RESEARCH.md) ·
 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
 
-No licence has been chosen for HourBoost itself yet, so all rights are reserved by its author.
+## Inspired by
+
+| Project | What HourBoost learned from it | Licence |
+| --- | --- | --- |
+| [CardFarm-Android](https://github.com/UntrustedGuy/CardFarm-Android) | Using JavaSteam on Android: sign-in, game list, idling | [MIT](licenses/CardFarm-Android-MIT.txt) |
+| [UpdogFarmer](https://github.com/steevp/UpdogFarmer) | Idling several games from an Android service | [GPL-3.0](licenses/UpdogFarmer-GPL-3.0.txt) |
+| [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) | The 32-game limit, session conflicts and rate limits | [Apache-2.0](licenses/ArchiSteamFarm-Apache-2.0.txt) |
+
+HourBoost contains no code copied from these projects. The Steam connection is provided by
+[JavaSteam](https://github.com/Longi94/JavaSteam) ([MIT](licenses/JavaSteam-MIT.txt)).
+
+## Licence
+
+HourBoost is available under the [MIT License](LICENSE).

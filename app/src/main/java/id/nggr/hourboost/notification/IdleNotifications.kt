@@ -59,12 +59,10 @@ object IdleNotifications {
             return builder.setContentText(context.getString(R.string.notification_signing_in)).build()
         }
 
-        val games = context.resources
-            .getQuantityString(R.plurals.games_idling, idle.appIds.size, idle.appIds.size)
         val elapsed = idle.elapsedMillis(SystemClocks.monotonicMillis())
         if (idle.phase == IdlePhase.RUNNING) {
             // Android counts the time itself, so the notification needs no updates while idling.
-            builder.setContentText(context.getString(R.string.notification_running, games))
+            builder.setContentText(context.getString(R.string.idle_running, idle.appIds.size))
                 .setUsesChronometer(true)
                 .setShowWhen(true)
                 .setWhen(SystemClocks.wallMillis() - elapsed)
@@ -79,8 +77,8 @@ object IdleNotifications {
             ).setShowWhen(false)
         }
         return builder
-            .addAction(R.drawable.ic_stop, context.getString(R.string.stop_idle), stopIdle(context))
-            .addAction(R.drawable.ic_open, context.getString(R.string.open_app), openApp(context))
+            .addAction(0, context.getString(R.string.stop_idle), stopIdle(context))
+            .addAction(0, context.getString(R.string.open_app), openApp(context))
             .build()
     }
 

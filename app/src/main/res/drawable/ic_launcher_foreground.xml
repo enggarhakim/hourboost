@@ -4,15 +4,15 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="2.2"
-        android:scaleY="2.2"
-        android:translateX="27.6"
-        android:translateY="27.6">
+        android:scaleX="2.4"
+        android:scaleY="2.4"
+        android:translateX="25.2"
+        android:translateY="25.2">
         <path
-        android:pathData="M20,12 A8,8 0 1,1 14.5,4.4 M12,8 V12 L15,14 M19,3 V8 M16.5,5.5 H21.5"
+        android:pathData="M5,7 L10,12 L5,17 M12,17 H19"
         android:strokeColor="#66C0F4"
-        android:strokeWidth="2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeWidth="2.4"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter" />
     </group>
 </vector>

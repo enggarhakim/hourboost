@@ -1,15 +1,13 @@
 package id.nggr.hourboost.ui.theme
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object Palette {
@@ -53,21 +51,27 @@ private val Colors = darkColorScheme(
     onError = Palette.Text,
 )
 
-private val Type = Typography(
-    headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+/** The phone's own monospaced font, so nothing has to be bundled. */
+private fun mono(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    fontWeight = weight,
 )
 
-/** The app is dark only, because its palette is part of its identity. */
+private val Type = Typography(
+    titleMedium = mono(15, 20, FontWeight.Bold),
+    titleSmall = mono(13, 18, FontWeight.Bold),
+    bodyLarge = mono(13, 18),
+    bodyMedium = mono(13, 18),
+    bodySmall = mono(12, 16),
+    labelLarge = mono(13, 18),
+)
+
+/** Dark only, like the terminal it is modelled on. */
 @Composable
 fun HourBoostTheme(content: @Composable () -> Unit) = MaterialTheme(
     colorScheme = Colors,
     typography = Type,
-    shapes = Shapes(small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(10.dp)),
     content = content,
 )

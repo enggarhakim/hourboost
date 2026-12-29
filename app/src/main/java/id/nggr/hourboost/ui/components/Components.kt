@@ -1,89 +1,196 @@
 package id.nggr.hourboost.ui.components
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import id.nggr.hourboost.R
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.ui.theme.Palette
 
+/** The building blocks of the terminal look. Everything is text, and nothing is an image. */
+
+val Gutter = 12.dp
+val LineHeight = 40.dp
+
+/** `[label]`, the only kind of button. */
 @Composable
-fun ActionIcon(
-    @DrawableRes icon: Int,
-    @StringRes label: Int,
+fun Command(
+    label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    color: Color = Palette.Accent,
 ) {
-    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-        Icon(painterResource(icon), contentDescription = stringResource(label))
-    }
-}
-
-/** Always a dot with words, so that the state does not depend on telling colors apart. */
-@Composable
-fun StatusLabel(status: ConnectionStatus, modifier: Modifier = Modifier) {
-    val color = when (status) {
-        ConnectionStatus.ONLINE -> Palette.Connected
-        ConnectionStatus.OFFLINE, ConnectionStatus.SIGNED_OUT -> Palette.Error
-        else -> Palette.Warning
-    }
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    Box(
+        modifier
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = LineHeight)
+            .padding(horizontal = 4.dp)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Dot(color)
         Text(
-            stringResource(statusText(status)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            "[$label]",
+            color = if (enabled) color else Palette.TextMuted.copy(alpha = 0.6f),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
 
+/** A mark such as `[x]`. Its meaning is announced by the row that contains it. */
 @Composable
-fun Dot(color: Color, modifier: Modifier = Modifier) =
-    Box(modifier.size(8.dp).background(color, CircleShape))
+fun Mark(text: String, on: Boolean) = Text(
+    text,
+    color = if (on) Palette.Accent else Palette.TextMuted,
+    maxLines = 1,
+    modifier = Modifier.clearAndSetSemantics {},
+)
 
-/** A message that stays until the user closes it. */
+/** `key     value` */
 @Composable
-fun Banner(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Palette.Elevated,
-        shape = MaterialTheme.shapes.medium,
+fun Field(key: String, value: String, color: Color = Palette.Text, keyWidth: Dp = 56.dp) {
+    Row(Modifier.semantics(mergeDescendants = true) {}) {
+        Text(key, color = Palette.TextMuted, maxLines = 1, modifier = Modifier.width(keyWidth))
+        Text(value, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+fun statusColor(status: ConnectionStatus): Color = when (status) {
+    ConnectionStatus.ONLINE -> Palette.Connected
+    ConnectionStatus.OFFLINE, ConnectionStatus.SIGNED_OUT -> Palette.Error
+    else -> Palette.Warning
+}
+
+/** An input line with a prompt in front of it. */
+@Composable
+fun Prompt(
+    value: String,
+    onValueChange: (String) -> Unit,
+    prompt: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    enabled: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Palette.Surface)
+            .padding(start = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Palette.Warning,
-                modifier = Modifier.weight(1f).padding(start = 14.dp, top = 10.dp, bottom = 10.dp),
-            )
-            ActionIcon(R.drawable.ic_close, R.string.dismiss, onDismiss)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Palette.Text),
+            cursorBrush = SolidColor(Palette.Accent),
+            visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            modifier = modifier.weight(1f).semantics { contentDescription = label },
+            decorationBox = { input ->
+                Row(
+                    Modifier.heightIn(min = LineHeight),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(prompt, color = Palette.Accent, modifier = Modifier.clearAndSetSemantics {})
+                    Box {
+                        if (value.isEmpty()) {
+                            Text(
+                                placeholder,
+                                color = Palette.TextMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                        }
+                        input()
+                    }
+                }
+            },
+        )
+        trailing()
+    }
+}
+
+/** `! message`, which stays until the user closes it. */
+@Composable
+fun Warning(text: String, dismissLabel: String, onDismiss: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("! $text", color = Palette.Warning, modifier = Modifier.weight(1f))
+        Command(dismissLabel, onDismiss)
+    }
+}
+
+@Composable
+fun Rule() = HorizontalDivider(color = Palette.Elevated)
+
+@Composable
+fun Heading(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, color = Palette.Accent, fontWeight = FontWeight.Bold)
+
+/** A bordered box with a title line and commands at the bottom. */
+@Composable
+fun TerminalDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    dismissible: Boolean = true,
+    actions: @Composable RowScope.() -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Palette.Background)
+                .border(1.dp, Palette.TextMuted)
+                .padding(Gutter),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Heading("# $title")
+            Box(Modifier.weight(1f, fill = false)) { content() }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, content = actions)
         }
     }
 }

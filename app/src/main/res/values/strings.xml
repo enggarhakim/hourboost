@@ -2,31 +2,31 @@
 <resources>
     <string name="app_name" translatable="false">HourBoost</string>
 
-    <string name="disclosure_title">Before you start</string>
+    <string name="disclosure_title">before you start</string>
     <string name="disclosure_body">HourBoost is unofficial and is not affiliated with Valve or Steam. Raising playtime automatically may violate the Steam Subscriber Agreement and could lead to restrictions on your account. No tool can rule that out. You use HourBoost at your own risk.</string>
-    <string name="disclosure_accept">I understand</string>
-    <string name="disclosure_leave">Leave</string>
+    <string name="disclosure_accept">i understand</string>
+    <string name="disclosure_leave">leave</string>
 
     <string name="login_subtitle">Sign in with your Steam account</string>
-    <string name="username">Steam username</string>
-    <string name="password">Password</string>
-    <string name="show_password">Show password</string>
-    <string name="hide_password">Hide password</string>
-    <string name="remember_session">Remember session</string>
-    <string name="sign_in">Sign in</string>
-    <string name="cancel">Cancel</string>
+    <string name="username">steam username</string>
+    <string name="password">password</string>
+    <string name="show_password">show</string>
+    <string name="hide_password">hide</string>
+    <string name="remember_session">remember session</string>
+    <string name="sign_in">sign in</string>
+    <string name="cancel">cancel</string>
 
-    <string name="guard_title">Steam Guard</string>
+    <string name="guard_title">steam guard</string>
     <string name="guard_email">Enter the code that Steam sent to your email.</string>
     <string name="guard_email_at">Enter the code that Steam sent to your email at %1$s.</string>
     <string name="guard_code">Enter the code from your Steam mobile app.</string>
     <string name="guard_code_or_approve">Approve the sign-in in your Steam mobile app, or enter the code it shows.</string>
     <string name="guard_approve_only">Approve the sign-in in your Steam mobile app or email.</string>
-    <string name="guard_code_label">Code</string>
-    <string name="guard_submit">Confirm</string>
+    <string name="guard_code_label">code</string>
+    <string name="guard_submit">confirm</string>
     <string name="guard_wrong">That code was not accepted. Check it and try again.</string>
-    <string name="guard_checking">Checking the code</string>
-    <string name="guard_waiting">Waiting for approval</string>
+    <string name="guard_checking">checking the code</string>
+    <string name="guard_waiting">waiting for approval</string>
 
     <string name="error_credentials">Steam did not accept this username and password.</string>
     <string name="error_rate_limited">Steam is limiting sign-ins from this network. Wait about 30 minutes before you try again.</string>
@@ -36,91 +36,74 @@
     <string name="error_unavailable">Steam is not available right now. Try again in a few minutes.</string>
     <string name="error_unknown">The sign-in failed. Try again.</string>
 
-    <string name="status_loading">Loading</string>
-    <string name="status_signed_out">Signed out</string>
-    <string name="status_signing_in">Signing in</string>
-    <string name="status_offline">Offline</string>
-    <string name="status_no_network">Waiting for internet</string>
-    <string name="status_connecting">Connecting</string>
-    <string name="status_reconnecting">Reconnecting</string>
-    <string name="status_cooling_down">Waiting for Steam\'s sign-in limit</string>
-    <string name="status_online">Connected</string>
+    <string name="status_loading">loading</string>
+    <string name="status_signed_out">signed out</string>
+    <string name="status_signing_in">signing in</string>
+    <string name="status_offline">offline</string>
+    <string name="status_no_network">waiting for internet</string>
+    <string name="status_connecting">connecting</string>
+    <string name="status_reconnecting">reconnecting</string>
+    <string name="status_cooling_down">waiting for Steam\'s sign-in limit</string>
+    <string name="status_online">connected</string>
 
     <string name="notice_limit">Idling stopped because your time limit was reached.</string>
     <string name="notice_expired">Your Steam session has expired. Sign in again.</string>
     <string name="notice_replaced">Another client keeps taking over this Steam session, so HourBoost stopped.</string>
     <string name="notice_connection_lost">The connection to Steam was lost, so idling stopped.</string>
     <string name="notice_account_disabled">Steam has disabled or locked this account.</string>
-    <string name="notice_library_failed">Your games could not be updated. Pull down to try again.</string>
+    <string name="notice_library_failed">Your games could not be updated. Try refresh.</string>
 
-    <string name="idle_stopped">Not idling</string>
-    <string name="idle_running">Idling</string>
-    <string name="idle_recovering">Resumes when Steam is connected</string>
-    <string name="idle_blocked">Paused while you play on another device</string>
-    <string name="session_counts">%1$d selected, %2$d idling</string>
-    <string name="session_time_note">Session time on this phone, not Steam playtime</string>
-    <string name="reconnect_now">Reconnect now</string>
+    <string name="idle_stopped">not idling</string>
+    <string name="idle_running">idling, games: %1$d</string>
+    <string name="idle_recovering">resumes when Steam is connected</string>
+    <string name="idle_blocked">paused, you are playing on another device</string>
+    <string name="reconnect_now">reconnect</string>
 
-    <string name="search_hint">Search by title or App ID</string>
-    <string name="clear_search">Clear search</string>
-    <string name="select_all">Select all</string>
-    <string name="clear">Clear</string>
-    <string name="refresh">Refresh games</string>
-    <string name="sort">Sort games</string>
-    <string name="selected">Selected</string>
-    <string name="sort_title">Title</string>
-    <string name="sort_playtime">Total playtime</string>
-    <string name="sort_recent">Recently played</string>
+    <string name="search_hint">title or app id</string>
+    <string name="clear_search">clear</string>
+    <string name="select_all">all</string>
+    <string name="clear">none</string>
+    <string name="refresh">refresh</string>
+    <string name="sort_title">title</string>
+    <string name="sort_playtime">playtime</string>
+    <string name="sort_recent">recent</string>
     <string name="game_idling">Idling now</string>
-    <string name="remove_game">Remove this App ID</string>
+    <string name="remove_game">remove</string>
     <string name="empty_search">No game matches your search.</string>
     <string name="empty_waiting">Your games appear here once Steam has sent them.</string>
     <string name="empty_library">Steam lists no games with playtime for this account. You can add a game by its App ID.</string>
 
-    <string name="add_game">Add by App ID</string>
+    <string name="add_game">add by app id</string>
     <string name="add_game_help">Enter the App ID or the store page address of a game you own.</string>
     <string name="add_game_invalid">This is not a valid App ID.</string>
-    <string name="app_id">App ID</string>
-    <string name="add">Add</string>
+    <string name="app_id">app id</string>
+    <string name="add">add</string>
 
-    <string name="start_idle">Start idle</string>
-    <string name="stop_idle">Stop idle</string>
-    <string name="apply_changes">Apply</string>
+    <string name="start_idle">start idle</string>
+    <string name="stop_idle">stop idle</string>
+    <string name="apply_changes">apply</string>
     <string name="message_limit">Steam accepts up to %1$d games at once.</string>
     <string name="message_select_all_limit">Selected %1$d games, the most that Steam accepts at once.</string>
-    <plurals name="games_selected">
-        <item quantity="one">%1$d game selected</item>
-        <item quantity="other">%1$d games selected</item>
-    </plurals>
-    <plurals name="games_idling">
-        <item quantity="one">%1$d game</item>
-        <item quantity="other">%1$d games</item>
-    </plurals>
 
     <string name="channel_session">Idle session</string>
     <string name="channel_alerts">Session alerts</string>
-    <string name="notification_running">Connected, idling %1$s</string>
     <string name="notification_paused">%1$s (%2$s so far)</string>
     <string name="notification_signing_in">Waiting for your Steam sign-in</string>
     <string name="notification_interrupted">Android stopped the idle session. Open HourBoost to continue.</string>
-    <string name="open_app">Open app</string>
+    <string name="open_app">open app</string>
 
-    <string name="settings">Settings</string>
-    <string name="back">Back</string>
-    <string name="dismiss">Dismiss</string>
-    <string name="section_account">Account</string>
-    <string name="steam_account">Steam account</string>
-    <string name="sign_out">Sign out</string>
-    <string name="sign_out_help">Removes your Steam session from this phone</string>
-    <string name="sign_out_question">Sign out of Steam?</string>
+    <string name="settings">settings</string>
+    <string name="back">back</string>
+    <string name="dismiss">ok</string>
+    <string name="section_account">account</string>
+    <string name="steam_account">steam account</string>
+    <string name="sign_out">sign out</string>
     <string name="sign_out_detail">Idling stops, and your session, game list and selection are deleted from this phone.</string>
-    <string name="section_session">Session</string>
-    <string name="auto_reconnect">Reconnect automatically</string>
-    <string name="auto_reconnect_help">Keeps trying when the connection drops</string>
-    <string name="restore_idle">Restore idle session</string>
-    <string name="restore_idle_help">Continues if Android closed the app while idling</string>
-    <string name="idle_limit">Stop automatically after</string>
-    <string name="no_limit">No limit</string>
+    <string name="section_session">session</string>
+    <string name="auto_reconnect">reconnect automatically</string>
+    <string name="restore_idle">resume after android closes the app</string>
+    <string name="idle_limit">stop automatically after</string>
+    <string name="no_limit">no limit</string>
     <plurals name="minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
@@ -129,15 +112,24 @@
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
-    <string name="default_sort">Default sorting</string>
-    <string name="section_background">Background</string>
-    <string name="battery">Battery optimization</string>
-    <string name="battery_ok">HourBoost is not restricted</string>
-    <string name="battery_restricted">Android may pause HourBoost. Tap to change this.</string>
+    <string name="default_sort">default sorting</string>
+    <string name="section_background">background</string>
+    <string name="battery">battery optimization</string>
+    <string name="battery_ok">unrestricted</string>
+    <string name="battery_restricted">restricted</string>
     <string name="battery_note">Some manufacturers close background apps on their own. If idling keeps stopping, also allow autostart or background activity for HourBoost in your phone\'s settings.</string>
-    <string name="section_about">About</string>
-    <string name="diagnostics">Share diagnostic log</string>
-    <string name="diagnostics_help">Account details and tokens are removed</string>
-    <string name="licenses">Open-source licenses</string>
-    <string name="version">Version</string>
+    <string name="section_about">about</string>
+    <string name="diagnostics">share diagnostic log</string>
+    <string name="licenses">licenses</string>
+    <string name="version">version</string>
+
+    <string name="field_user">user</string>
+    <string name="field_steam">steam</string>
+    <string name="field_idle">idle</string>
+    <string name="field_time">time</string>
+    <string name="session_time">%1$s on this phone, not Steam playtime</string>
+    <string name="sort_by">sort: %1$s</string>
+    <string name="refreshing">refreshing...</string>
+    <string name="selection_count">%1$d/%2$d selected</string>
+    <string name="credits">Inspired by CardFarm-Android, UpdogFarmer and ArchiSteamFarm. Diagnostic logs leave out account details and tokens.</string>
 </resources>

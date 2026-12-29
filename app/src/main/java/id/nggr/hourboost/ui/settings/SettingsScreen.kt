@@ -7,28 +7,22 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import id.nggr.hourboost.BuildConfig
@@ -51,15 +46,20 @@ import id.nggr.hourboost.R
 import id.nggr.hourboost.data.model.AppSettings
 import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.steam.session.SteamState
-import id.nggr.hourboost.ui.components.ActionIcon
+import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.Gutter
+import id.nggr.hourboost.ui.components.Heading
+import id.nggr.hourboost.ui.components.LineHeight
+import id.nggr.hourboost.ui.components.Mark
+import id.nggr.hourboost.ui.components.Rule
+import id.nggr.hourboost.ui.components.TerminalDialog
 import id.nggr.hourboost.ui.components.sortText
 import id.nggr.hourboost.ui.theme.Palette
 
-private enum class SettingsDialog { SORT, LIMIT, LOGOUT }
+private enum class SettingsDialog { LIMIT, LOGOUT }
 
 private val LIMITS_IN_MINUTES = listOf(0, 30, 60, 120, 240, 480, 720, 1440)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     state: SteamState,
@@ -81,25 +81,23 @@ fun SettingsScreen(
         onPauseOrDispose { }
     }
 
-    SubScreen(R.string.settings, onBack) { modifier ->
-        Column(modifier.verticalScroll(rememberScrollState())) {
+    SubScreen(R.string.settings, onBack) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
             Section(R.string.section_account)
             Item(
                 stringResource(R.string.steam_account),
                 state.account?.let { it.displayName ?: it.name }.orEmpty(),
             )
-            Item(stringResource(R.string.sign_out), stringResource(R.string.sign_out_help)) {
-                dialog = SettingsDialog.LOGOUT
-            }
+            Item(stringResource(R.string.sign_out), onClick = { dialog = SettingsDialog.LOGOUT })
 
             Section(R.string.section_session)
-            Toggle(R.string.auto_reconnect, R.string.auto_reconnect_help, settings.autoReconnect, onAutoReconnect)
-            Toggle(R.string.restore_idle, R.string.restore_idle_help, settings.restoreIdle, onRestoreIdle)
+            Toggle(R.string.auto_reconnect, settings.autoReconnect, onAutoReconnect)
+            Toggle(R.string.restore_idle, settings.restoreIdle, onRestoreIdle)
             Item(stringResource(R.string.idle_limit), limitText(settings.idleLimitMinutes)) {
                 dialog = SettingsDialog.LIMIT
             }
             Item(stringResource(R.string.default_sort), stringResource(sortText(settings.sortOrder))) {
-                dialog = SettingsDialog.SORT
+                onSort(SortOrder.entries[(settings.sortOrder.ordinal + 1) % SortOrder.entries.size])
             }
 
             Section(R.string.section_background)
@@ -110,48 +108,56 @@ fun SettingsScreen(
             Note(stringResource(R.string.battery_note))
 
             Section(R.string.section_about)
-            Item(stringResource(R.string.diagnostics), stringResource(R.string.diagnostics_help)) {
-                context.shareText(exportLog())
-            }
-            Item(stringResource(R.string.licenses), null, onOpenLicenses)
             Item(stringResource(R.string.version), BuildConfig.VERSION_NAME)
+            Item(stringResource(R.string.diagnostics), onClick = { context.shareText(exportLog()) })
+            Item(stringResource(R.string.licenses), onClick = onOpenLicenses)
+            Note(stringResource(R.string.credits))
             Note(stringResource(R.string.disclosure_body))
         }
     }
 
     when (dialog) {
-        SettingsDialog.SORT -> ChoiceDialog(
-            title = R.string.default_sort,
-            options = SortOrder.entries,
-            current = settings.sortOrder,
-            label = { stringResource(sortText(it)) },
-            onChoose = onSort,
-            onClose = { dialog = null },
-        )
+        SettingsDialog.LIMIT -> TerminalDialog(
+            title = stringResource(R.string.idle_limit),
+            onDismiss = { dialog = null },
+            actions = { Command(stringResource(R.string.cancel), { dialog = null }) },
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                LIMITS_IN_MINUTES.forEach { minutes ->
+                    val chosen = minutes == settings.idleLimitMinutes
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(chosen, role = Role.RadioButton) {
+                                onLimit(minutes)
+                                dialog = null
+                            }
+                            .heightIn(min = LineHeight),
+                    ) {
+                        Mark(if (chosen) "(*)" else "( )", chosen)
+                        Text(limitText(minutes))
+                    }
+                }
+            }
+        }
 
-        SettingsDialog.LIMIT -> ChoiceDialog(
-            title = R.string.idle_limit,
-            options = LIMITS_IN_MINUTES,
-            current = settings.idleLimitMinutes,
-            label = { limitText(it) },
-            onChoose = onLimit,
-            onClose = { dialog = null },
-        )
-
-        SettingsDialog.LOGOUT -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(stringResource(R.string.sign_out_question)) },
-            text = { Text(stringResource(R.string.sign_out_detail)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    dialog = null
-                    onSignOut()
-                }) { Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error) }
+        SettingsDialog.LOGOUT -> TerminalDialog(
+            title = stringResource(R.string.sign_out),
+            onDismiss = { dialog = null },
+            actions = {
+                Command(stringResource(R.string.cancel), { dialog = null })
+                Command(
+                    stringResource(R.string.sign_out),
+                    {
+                        dialog = null
+                        onSignOut()
+                    },
+                    color = Palette.Error,
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+        ) { Text(stringResource(R.string.sign_out_detail)) }
 
         null -> Unit
     }
@@ -164,110 +170,75 @@ fun LicensesScreen(onBack: () -> Unit) {
         resources.openRawResource(R.raw.third_party_notices).bufferedReader().use { it.readText() }
             .split("\n\n")
     }
-    SubScreen(R.string.licenses, onBack) { modifier ->
-        LazyColumn(modifier.padding(horizontal = 16.dp)) {
-            items(paragraphs) {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Palette.TextMuted,
-                    modifier = Modifier.padding(vertical = 6.dp),
-                )
-            }
+    SubScreen(R.string.licenses, onBack) {
+        LazyColumn {
+            items(paragraphs) { Note(it) }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SubScreen(@StringRes title: Int, onBack: () -> Unit, content: @Composable (Modifier) -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(title), style = MaterialTheme.typography.titleMedium) },
-                navigationIcon = { ActionIcon(R.drawable.ic_back, R.string.back, onBack) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.Background),
+private fun SubScreen(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(Modifier.padding(horizontal = Gutter), verticalAlignment = Alignment.CenterVertically) {
+            Heading(
+                "${stringResource(R.string.app_name)}/${stringResource(title)}",
+                Modifier.weight(1f).semantics { heading() },
             )
-        },
-    ) { padding -> content(Modifier.fillMaxSize().padding(padding)) }
-}
-
-@Composable
-private fun Section(@StringRes title: Int) = Text(
-    stringResource(title),
-    style = MaterialTheme.typography.titleSmall,
-    color = Palette.Accent,
-    modifier = Modifier
-        .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
-        .semantics { heading() },
-)
-
-@Composable
-private fun Item(title: String, detail: String?, onClick: (() -> Unit)? = null) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Text(title)
-        if (detail != null) Note(detail, Modifier)
+            Command(stringResource(R.string.back), onBack)
+        }
+        Rule()
+        content()
     }
 }
 
 @Composable
-private fun Toggle(@StringRes title: Int, @StringRes help: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun Section(@StringRes title: Int) = Heading(
+    "# ${stringResource(title)}",
+    Modifier.padding(start = Gutter, end = Gutter, top = 10.dp).semantics { heading() },
+)
+
+@Composable
+private fun Item(title: String, value: String = "", onClick: (() -> Unit)? = null) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = if (onClick != null) LineHeight else 28.dp)
+            .padding(horizontal = Gutter),
+    ) {
+        Text(title, Modifier.weight(1f))
+        if (onClick != null) {
+            Mark("[${value.ifEmpty { ">" }}]", on = true)
+        } else {
+            Text(value, color = Palette.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun Toggle(@StringRes title: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .heightIn(min = LineHeight)
+            .padding(horizontal = Gutter),
     ) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(stringResource(title))
-            Note(stringResource(help), Modifier)
-        }
-        Switch(checked = checked, onCheckedChange = null)
+        Text(stringResource(title), Modifier.weight(1f))
+        Mark(if (checked) "[on]" else "[off]", checked)
     }
 }
 
 @Composable
-private fun Note(text: String, modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) =
-    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = Palette.TextMuted)
-
-@Composable
-private fun <T> ChoiceDialog(
-    @StringRes title: Int,
-    options: List<T>,
-    current: T,
-    label: @Composable (T) -> String,
-    onChoose: (T) -> Unit,
-    onClose: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onClose,
-    title = { Text(stringResource(title)) },
-    text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            options.forEach { option ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(option == current, role = Role.RadioButton) {
-                            onChoose(option)
-                            onClose()
-                        }
-                        .heightIn(min = 48.dp),
-                ) {
-                    RadioButton(selected = option == current, onClick = null)
-                    Text(label(option), Modifier.padding(start = 12.dp))
-                }
-            }
-        }
-    },
-    confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
+private fun Note(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodySmall,
+    color = Palette.TextMuted,
+    modifier = Modifier.padding(horizontal = Gutter, vertical = 4.dp),
 )
 
 @Composable

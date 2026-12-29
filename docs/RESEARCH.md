@@ -70,4 +70,4 @@ built with. AGP 9.5 and API 37 exist, but moving to them is a separate step that
 
 CardFarm-Android and JavaSteam are MIT, and ArchiSteamFarm is Apache-2.0. HourBoost adapts ideas from
 them and contains no copied files. UpdogFarmer is GPL-3.0: it was read for behaviour only, and none of
-its code is used.
+its code is used. Copies of all three licences are in `licenses/`.

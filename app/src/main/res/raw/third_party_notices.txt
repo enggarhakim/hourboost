@@ -1,5 +1,18 @@
 HourBoost uses the open-source software listed here. HourBoost is not affiliated with Valve or with any of these projects.
 
+HourBoost itself is available under the MIT License, Copyright (c) 2026 Enggar Hakim.
+
+Inspired by
+
+CardFarm-Android, MIT License
+https://github.com/UntrustedGuy/CardFarm-Android
+
+UpdogFarmer, GNU General Public License 3.0. It was read for its behaviour only, and HourBoost contains none of its code. License: https://www.gnu.org/licenses/gpl-3.0.html
+https://github.com/steevp/UpdogFarmer
+
+ArchiSteamFarm, Apache License 2.0
+https://github.com/JustArchiNET/ArchiSteamFarm
+
 MIT License
 
 JavaSteam, Copyright (c) 2018 Long Tran

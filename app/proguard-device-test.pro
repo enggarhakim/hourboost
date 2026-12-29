@@ -4,6 +4,10 @@
 -keep class kotlin.** { *; }
 -keep class androidx.compose.runtime.** { *; }
 -keep class androidx.activity.** { *; }
+-keep class androidx.tracing.** { *; }
+-keep class androidx.concurrent.** { *; }
+-keep class androidx.lifecycle.** { *; }
+-keep class com.google.common.** { *; }
 -keep class kotlinx.coroutines.** { *; }
 -keep class okhttp3.** { *; }
 -keep class in.dragonbra.javasteam.steam.** { *; }
