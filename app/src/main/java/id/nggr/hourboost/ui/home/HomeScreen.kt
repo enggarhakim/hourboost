@@ -53,6 +53,7 @@ import id.nggr.hourboost.steam.idle.IdleState
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
 import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.CommandGap
 import id.nggr.hourboost.ui.components.Field
 import id.nggr.hourboost.ui.components.Gutter
 import id.nggr.hourboost.ui.components.Heading
@@ -102,7 +103,10 @@ fun HomeScreen(
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.padding(horizontal = Gutter)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CommandGap),
+            ) {
                 Heading(stringResource(R.string.app_name), Modifier.weight(1f))
                 if (state.status == ConnectionStatus.OFFLINE || state.status == ConnectionStatus.RECONNECTING) {
                     Command(stringResource(R.string.reconnect_now), onReconnect)
@@ -125,7 +129,10 @@ fun HomeScreen(
                     Command(stringResource(R.string.clear_search), { model.setQuery("") })
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(CommandGap),
+            ) {
                 Command(stringResource(R.string.select_all), model::selectAllVisible)
                 Command(stringResource(R.string.clear), model::clearSelection, enabled = selected.isNotEmpty())
                 Command(stringResource(R.string.sort_by, stringResource(sortText(sort))), {
@@ -293,6 +300,7 @@ private fun Controls(
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Gutter),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CommandGap),
     ) {
         Text(
             stringResource(R.string.selection_count, selected.size, IdleLimits.MAX_SIMULTANEOUS_GAMES),

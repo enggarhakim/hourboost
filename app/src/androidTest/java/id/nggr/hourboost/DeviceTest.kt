@@ -103,6 +103,8 @@ class DeviceTest {
 
     /** Opens every screen with sample data. The pictures are collected by the CI workflow. */
     @Test fun screensOpen() {
+        shell("settings put global hide_error_dialogs 1") // The slow emulator interrupts itself.
+        shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
         val activity = openApp()
         capture("1-first-start")
         val signedOut = SteamState(status = ConnectionStatus.SIGNED_OUT)

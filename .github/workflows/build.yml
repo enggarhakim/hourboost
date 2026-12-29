@@ -55,7 +55,11 @@ jobs:
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
             cp app/build/outputs/apk/release/app-release.apk dist/HourBoost-v1.0.0.apk
           else
-            cp app/build/outputs/apk/release/app-release-unsigned.apk dist/HourBoost-v1.0.0-unsigned.apk
+            # Without a release key, the run's own debug key makes the small package installable.
+            "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" sign \
+              --ks ~/.android/debug.keystore --ks-pass pass:android \
+              --out dist/HourBoost-v1.0.0-testkey.apk \
+              app/build/outputs/apk/release/app-release-unsigned.apk
           fi
           ls -l dist | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -103,6 +107,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb logcat -c
             ./gradlew connectedReleaseAndroidTest -PtestRelease --stacktrace || touch failed; adb logcat -d -s TestRunner:* AndroidRuntime:* > logcat.txt
             mkdir -p shots && for n in 1-first-start 2-login 3-guard 4-home 5-idling 6-settings 7-licenses; do adb pull /data/local/tmp/hourboost-$n.png shots/; done

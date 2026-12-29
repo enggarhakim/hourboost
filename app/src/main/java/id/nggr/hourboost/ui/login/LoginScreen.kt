@@ -43,6 +43,7 @@ import id.nggr.hourboost.steam.GuardChallenge
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
 import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.CommandGap
 import id.nggr.hourboost.ui.components.Gutter
 import id.nggr.hourboost.ui.components.Heading
 import id.nggr.hourboost.ui.components.LineHeight
@@ -202,7 +203,7 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
     } else if (guard.canApproveInApp) {
         Output(stringResource(R.string.guard_waiting) + "...", Palette.Warning)
     }
-    Row {
+    Row(horizontalArrangement = Arrangement.spacedBy(CommandGap)) {
         if (guard.codeType != null) {
             Command(stringResource(R.string.guard_submit), submit, enabled = canSubmit)
         }

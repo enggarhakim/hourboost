@@ -40,7 +40,8 @@ import id.nggr.hourboost.ui.theme.Palette
 /** The building blocks of the terminal look. Everything is text, and nothing is an image. */
 
 val Gutter = 12.dp
-val LineHeight = 40.dp
+val LineHeight = 32.dp
+val CommandGap = 10.dp
 
 /** `[label]`, the only kind of button. */
 @Composable
@@ -55,7 +56,6 @@ fun Command(
         modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = LineHeight)
-            .padding(horizontal = 4.dp)
             .semantics(mergeDescendants = true) { contentDescription = label },
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -112,7 +112,7 @@ fun Prompt(
         modifier = Modifier
             .fillMaxWidth()
             .background(Palette.Surface)
-            .padding(start = 8.dp),
+            .padding(horizontal = 8.dp),
     ) {
         BasicTextField(
             value = value,
@@ -190,7 +190,11 @@ fun TerminalDialog(
         ) {
             Heading("# $title")
             Box(Modifier.weight(1f, fill = false)) { content() }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, content = actions)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(CommandGap, Alignment.End),
+                content = actions,
+            )
         }
     }
 }

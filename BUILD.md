@@ -30,5 +30,6 @@ HOURBOOST_KEY_PASSWORD=...
 For GitHub Actions, add repository secrets with the same names, except that the key file itself goes in
 `HOURBOOST_KEYSTORE_BASE64` (`base64 -w0 release.keystore`).
 
-Debug packages from GitHub Actions are signed with a new throwaway key in every run. Uninstall the old
-one before installing the next.
+GitHub Actions offers two packages when no release key is set: `-testkey` is the small release build and
+`-debug` the large debug build. Both are signed with a throwaway key that changes in every run, so uninstall
+the old one before installing the next. Uninstalling also signs you out.
