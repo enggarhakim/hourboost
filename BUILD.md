@@ -1,0 +1,34 @@
+# Building HourBoost
+
+Requirements: JDK 17 or newer and the Android SDK with platform 36. Set `ANDROID_HOME`, or let Android
+Studio create `local.properties`.
+
+```sh
+./gradlew testDebugUnitTest lintDebug   # tests and lint
+./gradlew assembleDebug                 # app/build/outputs/apk/debug/
+./gradlew assembleRelease               # shrunk; unsigned without the values below
+./gradlew connectedReleaseAndroidTest -PtestRelease   # shrunk build on a connected device
+```
+
+## Signing a release
+
+Create a key once and keep it safe. Android only installs an update signed with the same key.
+
+```sh
+keytool -genkeypair -keystore release.keystore -alias hourboost -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Locally, put the values in `keystore.properties`, which Git ignores:
+
+```properties
+HOURBOOST_KEYSTORE=release.keystore
+HOURBOOST_KEYSTORE_PASSWORD=...
+HOURBOOST_KEY_ALIAS=hourboost
+HOURBOOST_KEY_PASSWORD=...
+```
+
+For GitHub Actions, add repository secrets with the same names, except that the key file itself goes in
+`HOURBOOST_KEYSTORE_BASE64` (`base64 -w0 release.keystore`).
+
+Debug packages from GitHub Actions are signed with a new throwaway key in every run. Uninstall the old
+one before installing the next.

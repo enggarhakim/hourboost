@@ -1,0 +1,771 @@
+package id.nggr.hourboost.steam.session
+
+import id.nggr.hourboost.data.local.LibraryCodec
+import id.nggr.hourboost.data.model.AppSettings
+import id.nggr.hourboost.data.model.Game
+import id.nggr.hourboost.steam.GuardChallenge
+import id.nggr.hourboost.steam.GuardPrompt
+import id.nggr.hourboost.steam.LogOffReason
+import id.nggr.hourboost.steam.LogOnFailure
+import id.nggr.hourboost.steam.SignInError
+import id.nggr.hourboost.steam.SignInException
+import id.nggr.hourboost.steam.SignInRequest
+import id.nggr.hourboost.steam.SteamEvent
+import id.nggr.hourboost.steam.SteamGateway
+import id.nggr.hourboost.steam.authentication.RefreshToken
+import id.nggr.hourboost.steam.connection.ReconnectPolicy
+import id.nggr.hourboost.steam.idle.IdleLimits
+import id.nggr.hourboost.steam.idle.IdlePhase
+import id.nggr.hourboost.steam.idle.IdleState
+import id.nggr.hourboost.util.Clock
+import id.nggr.hourboost.util.DiagnosticLog
+import id.nggr.hourboost.util.Redactor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * The single source of truth for the Steam connection and the idle session.
+ *
+ * All mutable fields are confined to [scope], which must run on one thread at a time. Public
+ * functions may be called from anywhere because they only post work to that scope.
+ *
+ * A connection is kept only while something needs it: the app is on screen, a sign-in is in
+ * progress, or games are being idled.
+ */
+class SteamSessionManager(
+    private val gateway: SteamGateway,
+    private val sessions: SessionStorage,
+    private val libraries: LibraryStorage,
+    private val settings: SettingsSource,
+    /** Identifies the current default network, or null while the device is offline. */
+    private val network: StateFlow<Long?>,
+    private val clock: Clock,
+    private val log: DiagnosticLog,
+    private val redactor: Redactor,
+    private val scope: CoroutineScope,
+    private val policy: ReconnectPolicy = ReconnectPolicy(),
+) {
+    private val _state = MutableStateFlow(SteamState())
+    val state: StateFlow<SteamState> = _state.asStateFlow()
+
+    private val _library = MutableStateFlow<List<Game>>(emptyList())
+    val library: StateFlow<List<Game>> = _library.asStateFlow()
+
+    private val ready = CompletableDeferred<Unit>()
+    private var session: StoredSession? = null
+    private var rememberSession = true
+
+    private var attempt = 0
+    private var failures = 0
+    private var connectedNetwork: Long? = null
+    private var pendingSignIn: SignInRequest? = null
+    private var guardCodes: Channel<String>? = null
+    private var uiVisible = false
+
+    private var playingElsewhere = false
+    private var cooldownUntil = 0L
+    private var lastReplacedAt: Long? = null
+    private var lastLibraryFetchAt: Long? = null
+
+    private var signInJob: Job? = null
+    private var reconnectJob: Job? = null
+    private var attemptTimeoutJob: Job? = null
+    private var stableJob: Job? = null
+    private var backgroundJob: Job? = null
+    private var resumeJob: Job? = null
+    private var limitJob: Job? = null
+    private var checkpointJob: Job? = null
+    private var libraryJob: Job? = null
+
+    private val prefs: AppSettings get() = settings.settings.value
+
+    // region Public commands
+
+    fun start() {
+        scope.launch {
+            val stored = sessions.load()
+            if (stored == null) {
+                _state.update { it.copy(status = ConnectionStatus.SIGNED_OUT) }
+            } else {
+                protect(stored)
+                session = stored
+                libraries.load()?.takeIf { it.steamId == stored.steamId }?.let { cached ->
+                    _library.value = cached.games
+                    _state.update { it.copy(libraryUpdatedAt = cached.savedAt) }
+                }
+                _state.update {
+                    it.copy(
+                        status = ConnectionStatus.OFFLINE,
+                        account = Account(stored.accountName, stored.displayName),
+                    )
+                }
+            }
+            log.add(TAG, "Started, stored session: ${stored != null}")
+            ready.complete(Unit)
+            launch { gateway.events.collect(::onEvent) }
+            launch { network.collect(::onNetworkChanged) }
+            launch {
+                settings.settings.map { it.idleLimitMinutes }.distinctUntilChanged()
+                    .collect { scheduleLimit() }
+            }
+        }
+    }
+
+    fun signIn(username: String, password: String, remember: Boolean) = command {
+        if (session != null || signInJob?.isActive == true || pendingSignIn != null) return@command
+        val name = username.trim()
+        if (name.isEmpty() || password.isEmpty()) {
+            _state.update { it.copy(signInError = SignInError.WRONG_CREDENTIALS) }
+            return@command
+        }
+        redactor.protect(name)
+        rememberSession = remember
+        pendingSignIn = SignInRequest(name, password, guardData = null, rememberSession = remember)
+        failures = 0
+        cooldownUntil = 0L
+        _state.update {
+            it.copy(status = ConnectionStatus.SIGNING_IN, signInError = null, notice = null)
+        }
+        if (network.value == null) failSignIn(SignInError.CONNECTION) else openConnection()
+    }
+
+    fun submitGuardCode(code: String) = command {
+        val text = code.trim().uppercase()
+        if (text.isNotEmpty()) guardCodes?.trySend(text)
+    }
+
+    fun cancelSignIn() = command {
+        if (_state.value.status == ConnectionStatus.SIGNING_IN) failSignIn(null)
+    }
+
+    /** Signs out and removes every trace of the account from the device. */
+    fun signOut() = command {
+        log.add(TAG, "Signing out")
+        clearAccount(notice = null)
+    }
+
+    fun startIdle(appIds: Collection<Int>) = command {
+        val games = IdleLimits.sanitize(appIds)
+        if (games.isEmpty() || session == null) return@command
+        val idle = _state.value.idle
+        if (idle.isRequested) {
+            // Changing the games keeps the timer running.
+            setIdle(idle.copy(appIds = games))
+            if (idle.phase == IdlePhase.RUNNING) gateway.setGamesPlayed(games)
+            saveCheckpoint()
+            log.add(TAG, "Idle games changed, now ${games.size}")
+        } else {
+            log.add(TAG, "Idle requested for ${games.size} games")
+            beginIdle(games, elapsed = 0L)
+        }
+    }
+
+    fun stopIdle() = command { endIdle(notice = null) }
+
+    /**
+     * Continues an idle session that was cut short because Android ended the process.
+     * Calls [onDone] with whether there was anything to resume.
+     */
+    fun resumeInterruptedIdle(onDone: (Boolean) -> Unit = {}) = command {
+        if (!_state.value.idle.isRequested && session != null) {
+            val checkpoint = settings.loadCheckpoint()
+            val games = IdleLimits.sanitize(checkpoint?.appIds.orEmpty())
+            if (checkpoint != null && games.isNotEmpty()) {
+                if (prefs.restoreIdle) {
+                    log.add(TAG, "Resuming an interrupted idle session")
+                    beginIdle(games, checkpoint.elapsedMillis)
+                } else {
+                    settings.saveCheckpoint(null)
+                }
+            }
+        }
+        onDone(_state.value.idle.isRequested)
+    }
+
+    fun refreshLibrary() = command { loadLibrary() }
+
+    /** Connects now instead of waiting for the next automatic attempt. */
+    fun reconnectNow() = command {
+        if (session == null || _state.value.status !in RETRYABLE) return@command
+        failures = 0
+        openConnection()
+    }
+
+    fun setUiVisible(visible: Boolean) = command {
+        uiVisible = visible
+        backgroundJob?.cancel()
+        if (visible) {
+            if (session != null && _state.value.status == ConnectionStatus.OFFLINE) openConnection()
+        } else {
+            backgroundJob = scope.launch {
+                delay(BACKGROUND_GRACE_MILLIS)
+                if (!connectionWanted()) closeConnection(ConnectionStatus.OFFLINE)
+            }
+        }
+    }
+
+    fun dismissNotice() = _state.update { it.copy(notice = null) }
+
+    fun dismissSignInError() = _state.update { it.copy(signInError = null) }
+
+    private fun command(block: suspend () -> Unit) {
+        scope.launch {
+            ready.await()
+            block()
+        }
+    }
+
+    // endregion
+
+    // region Connection
+
+    private fun connectionWanted(): Boolean =
+        uiVisible || _state.value.idle.isRequested || pendingSignIn != null || signInJob?.isActive == true
+
+    private fun openConnection() {
+        reconnectJob?.cancel()
+        attemptTimeoutJob?.cancel()
+        stableJob?.cancel()
+        gateway.disconnect()
+
+        val currentNetwork = network.value
+        if (currentNetwork == null) {
+            setStatus(ConnectionStatus.WAITING_FOR_NETWORK)
+            return
+        }
+        val cooldown = cooldownUntil - clock.monotonicMillis()
+        if (cooldown > 0) {
+            setStatus(ConnectionStatus.COOLING_DOWN)
+            retryAfter(cooldown)
+            return
+        }
+        val stored = session
+        if (stored != null && RefreshToken.isExpired(stored.refreshToken, clock.wallMillis() / 1000)) {
+            log.add(TAG, "Stored session has expired")
+            clearAccount(Notice.SESSION_EXPIRED)
+            return
+        }
+
+        attempt++
+        connectedNetwork = currentNetwork
+        if (_state.value.status != ConnectionStatus.SIGNING_IN) {
+            setStatus(
+                if (failures > 0 || _state.value.idle.isRequested) {
+                    ConnectionStatus.RECONNECTING
+                } else {
+                    ConnectionStatus.CONNECTING
+                },
+            )
+        }
+        val thisAttempt = attempt
+        attemptTimeoutJob = scope.launch {
+            delay(ATTEMPT_TIMEOUT_MILLIS)
+            log.add(TAG, "Connection attempt timed out")
+            onDisconnected(thisAttempt)
+        }
+        gateway.connect(thisAttempt)
+    }
+
+    private fun closeConnection(status: ConnectionStatus) {
+        cancelConnectionJobs()
+        attempt++ // Any event that is still queued now belongs to the past.
+        gateway.logOff()
+        setStatus(status)
+    }
+
+    private fun cancelConnectionJobs() {
+        reconnectJob?.cancel()
+        attemptTimeoutJob?.cancel()
+        stableJob?.cancel()
+        resumeJob?.cancel()
+        libraryJob?.cancel()
+        _state.update { it.copy(libraryLoading = false) }
+    }
+
+    private fun retryAfter(millis: Long) {
+        reconnectJob = scope.launch {
+            delay(millis)
+            if (connectionWanted()) openConnection() else setStatus(ConnectionStatus.OFFLINE)
+        }
+    }
+
+    private fun onNetworkChanged(current: Long?) {
+        if (session == null && _state.value.status != ConnectionStatus.SIGNING_IN) return
+        when {
+            current == null -> {
+                if (_state.value.status in setOf(ConnectionStatus.OFFLINE, ConnectionStatus.COOLING_DOWN)) return
+                log.add(TAG, "Network lost")
+                cancelConnectionJobs()
+                attempt++
+                gateway.disconnect()
+                if (_state.value.status == ConnectionStatus.SIGNING_IN) {
+                    failSignIn(SignInError.CONNECTION)
+                } else {
+                    connectionLost(ConnectionStatus.WAITING_FOR_NETWORK)
+                }
+            }
+
+            _state.value.status == ConnectionStatus.WAITING_FOR_NETWORK -> {
+                log.add(TAG, "Network available")
+                failures = 0
+                if (connectionWanted()) openConnection() else setStatus(ConnectionStatus.OFFLINE)
+            }
+
+            // The old socket belongs to a network the device has left, so replace it right away.
+            current != connectedNetwork && _state.value.status in ON_NETWORK -> {
+                log.add(TAG, "Network changed")
+                failures = 0
+                pauseIdle(IdlePhase.RECOVERING)
+                if (connectionWanted()) openConnection() else closeConnection(ConnectionStatus.OFFLINE)
+            }
+        }
+    }
+
+    private fun onEvent(event: SteamEvent) {
+        if (event.attempt != attempt) return
+        when (event) {
+            is SteamEvent.Connected -> onConnected()
+            is SteamEvent.Disconnected -> onDisconnected(event.attempt)
+            is SteamEvent.LoggedOn -> onLoggedOn(event.steamId)
+            is SteamEvent.LogOnFailed -> onLogOnFailed(event.reason)
+            is SteamEvent.LoggedOff -> onLoggedOff(event.reason)
+            is SteamEvent.DisplayName -> onDisplayName(event.name)
+            is SteamEvent.PlayingElsewhere -> onPlayingElsewhere(event.blocked)
+        }
+    }
+
+    private fun onConnected() {
+        val request = pendingSignIn
+        val stored = session
+        when {
+            request != null -> runSignIn(request)
+            stored != null -> gateway.logOn(stored.accountName, stored.refreshToken)
+        }
+    }
+
+    private fun onDisconnected(fromAttempt: Int) {
+        if (fromAttempt != attempt) return
+        cancelConnectionJobs()
+        attempt++
+        gateway.disconnect()
+        if (_state.value.status == ConnectionStatus.SIGNING_IN) {
+            failSignIn(SignInError.CONNECTION)
+            return
+        }
+        log.add(TAG, "Disconnected, failures so far: $failures")
+        connectionLost(ConnectionStatus.RECONNECTING)
+    }
+
+    /** Decides what happens after an established or attempted connection is gone. */
+    private fun connectionLost(next: ConnectionStatus) {
+        pauseIdle(IdlePhase.RECOVERING)
+        when {
+            !connectionWanted() -> setStatus(ConnectionStatus.OFFLINE)
+
+            !prefs.autoReconnect -> {
+                setStatus(ConnectionStatus.OFFLINE)
+                if (_state.value.idle.isRequested) endIdle(Notice.CONNECTION_LOST)
+            }
+
+            next == ConnectionStatus.WAITING_FOR_NETWORK -> setStatus(next)
+
+            else -> {
+                setStatus(ConnectionStatus.RECONNECTING)
+                retryAfter(policy.delayFor(failures++))
+            }
+        }
+    }
+
+    private fun onLoggedOn(steamId: Long) {
+        attemptTimeoutJob?.cancel()
+        val stored = session?.copy(steamId = steamId) ?: return
+        redactor.protect(steamId.toString())
+        updateSession(stored)
+        setStatus(ConnectionStatus.ONLINE)
+        log.add(TAG, "Signed in to Steam")
+
+        stableJob = scope.launch {
+            delay(STABLE_AFTER_MILLIS)
+            failures = 0
+        }
+        // Steam reports right after the logon whether another device is playing. Waiting for that
+        // keeps HourBoost from interrupting a game the user is really playing.
+        if (playingElsewhere) {
+            pauseIdle(IdlePhase.BLOCKED)
+            resumeWhenFree(BLOCK_RELEASE_MILLIS)
+        } else if (_state.value.idle.isRequested) {
+            resumeWhenFree(LOGON_SETTLE_MILLIS)
+        }
+        val age = clock.wallMillis() - _state.value.libraryUpdatedAt
+        if (_library.value.isEmpty() || age !in 0..LIBRARY_MAX_AGE_MILLIS) loadLibrary()
+        renewTokenIfNeeded(stored)
+    }
+
+    private fun onLogOnFailed(reason: LogOnFailure) {
+        log.add(TAG, "Logon failed: $reason")
+        when (reason) {
+            LogOnFailure.SESSION_INVALID -> clearAccount(Notice.SESSION_EXPIRED)
+
+            LogOnFailure.ACCOUNT_DISABLED -> clearAccount(Notice.ACCOUNT_DISABLED)
+
+            LogOnFailure.RATE_LIMITED -> {
+                cooldownUntil = clock.monotonicMillis() + ReconnectPolicy.RATE_LIMIT_COOLDOWN_MILLIS
+                pauseIdle(IdlePhase.RECOVERING)
+                openConnection() // Notices the cooldown and waits for it.
+            }
+
+            LogOnFailure.TEMPORARY -> onDisconnected(attempt)
+        }
+    }
+
+    private fun onLoggedOff(reason: LogOffReason) {
+        log.add(TAG, "Logged off by Steam: $reason")
+        when (reason) {
+            LogOffReason.PLAYING_ELSEWHERE -> {
+                playingElsewhere = true
+                onDisconnected(attempt)
+            }
+
+            LogOffReason.SESSION_REPLACED -> {
+                val now = clock.monotonicMillis()
+                val previous = lastReplacedAt
+                lastReplacedAt = now
+                if (previous != null && now - previous < REPLACED_WINDOW_MILLIS) {
+                    // Two clients taking the session from each other would never end.
+                    closeConnection(ConnectionStatus.OFFLINE)
+                    endIdle(Notice.SESSION_REPLACED)
+                } else {
+                    onDisconnected(attempt)
+                }
+            }
+
+            LogOffReason.OTHER -> onDisconnected(attempt)
+        }
+    }
+
+    private fun onDisplayName(name: String) {
+        val stored = session ?: return
+        if (name.isBlank() || name == stored.displayName) return
+        redactor.protect(name)
+        updateSession(stored.copy(displayName = name))
+    }
+
+    // endregion
+
+    // region Sign-in
+
+    private fun runSignIn(request: SignInRequest) {
+        attemptTimeoutJob?.cancel()
+        pendingSignIn = null
+        val codes = Channel<String>(Channel.CONFLATED)
+        guardCodes = codes
+        val prompt = object : GuardPrompt {
+            override fun show(challenge: GuardChallenge) {
+                if (guardCodes === codes) _state.update { it.copy(guard = challenge) }
+            }
+
+            override suspend fun awaitCode(): String = codes.receive()
+        }
+        signInJob = scope.launch {
+            try {
+                val tokens = gateway.signIn(request, prompt)
+                val stored = StoredSession(
+                    accountName = tokens.accountName.ifEmpty { request.username },
+                    refreshToken = tokens.refreshToken,
+                    guardData = tokens.guardData,
+                )
+                protect(stored)
+                session = stored
+                guardCodes = null
+                _library.value = emptyList()
+                _state.update {
+                    it.copy(
+                        status = ConnectionStatus.CONNECTING,
+                        account = Account(stored.accountName, null),
+                        guard = null,
+                        libraryUpdatedAt = 0L,
+                    )
+                }
+                log.add(TAG, "Password sign-in accepted")
+                gateway.logOn(stored.accountName, stored.refreshToken)
+                val thisAttempt = attempt
+                attemptTimeoutJob = scope.launch {
+                    delay(ATTEMPT_TIMEOUT_MILLIS)
+                    onDisconnected(thisAttempt)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SignInException) {
+                failSignIn(e.error)
+            } catch (e: Exception) {
+                log.add(TAG, "Unexpected sign-in failure: ${e.javaClass.simpleName}")
+                failSignIn(SignInError.UNKNOWN)
+            }
+        }
+    }
+
+    /** Ends a sign-in. A null [error] means that the user cancelled it. */
+    private fun failSignIn(error: SignInError?) {
+        log.add(TAG, "Sign-in ended: ${error ?: "cancelled"}")
+        val job = signInJob
+        signInJob = null
+        pendingSignIn = null
+        guardCodes = null
+        cancelConnectionJobs()
+        attempt++
+        gateway.disconnect()
+        _state.update {
+            it.copy(status = ConnectionStatus.SIGNED_OUT, guard = null, signInError = error)
+        }
+        job?.cancel() // Last, because this function may be running inside that job.
+    }
+
+    private fun clearAccount(notice: Notice?) {
+        signInJob?.cancel()
+        signInJob = null
+        pendingSignIn = null
+        guardCodes = null
+        cancelConnectionJobs()
+        limitJob?.cancel()
+        checkpointJob?.cancel()
+        attempt++
+        gateway.logOff()
+        session = null
+        playingElsewhere = false
+        cooldownUntil = 0L
+        failures = 0
+        lastReplacedAt = null
+        lastLibraryFetchAt = null
+        sessions.clear()
+        libraries.clear()
+        _library.value = emptyList()
+        _state.value = SteamState(status = ConnectionStatus.SIGNED_OUT, notice = notice)
+        scope.launch { settings.clearAccountData() }
+    }
+
+    private fun protect(stored: StoredSession) {
+        redactor.protect(stored.accountName)
+        redactor.protect(stored.refreshToken)
+        redactor.protect(stored.guardData)
+        redactor.protect(stored.displayName)
+        if (stored.steamId != 0L) redactor.protect(stored.steamId.toString())
+    }
+
+    private fun updateSession(stored: StoredSession) {
+        session = stored
+        _state.update { it.copy(account = Account(stored.accountName, stored.displayName)) }
+        if (rememberSession) {
+            try {
+                sessions.save(stored)
+            } catch (e: Exception) {
+                // The session keeps working in memory. It is never written unencrypted instead.
+                log.add(TAG, "Session could not be stored: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    private fun renewTokenIfNeeded(stored: StoredSession) {
+        if (!RefreshToken.shouldRenew(stored.refreshToken, clock.wallMillis() / 1000)) return
+        scope.launch {
+            try {
+                val renewed = gateway.renewRefreshToken(stored.refreshToken) ?: return@launch
+                redactor.protect(renewed)
+                session?.let { updateSession(it.copy(refreshToken = renewed)) }
+                log.add(TAG, "Refresh token renewed")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.add(TAG, "Refresh token not renewed: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    // endregion
+
+    // region Idling
+
+    private fun beginIdle(games: List<Int>, elapsed: Long) {
+        setIdle(IdleState(IdlePhase.RECOVERING, games, accumulatedMillis = elapsed))
+        _state.update { it.copy(notice = null) }
+        saveCheckpoint()
+        when (_state.value.status) {
+            ConnectionStatus.ONLINE -> if (playingElsewhere) {
+                // Not pauseIdle, which would cancel a resume that is already scheduled.
+                setIdle(_state.value.idle.moveTo(IdlePhase.BLOCKED, clock.monotonicMillis()))
+            } else {
+                playNow()
+            }
+
+            ConnectionStatus.OFFLINE -> openConnection()
+            else -> Unit // A connection is on its way and picks the games up.
+        }
+    }
+
+    private fun playNow() {
+        val idle = _state.value.idle
+        if (!idle.isRequested || _state.value.status != ConnectionStatus.ONLINE) return
+        gateway.setGamesPlayed(idle.appIds)
+        setIdle(idle.moveTo(IdlePhase.RUNNING, clock.monotonicMillis()))
+        log.add(TAG, "Idling ${idle.appIds.size} games")
+        scheduleLimit()
+        checkpointJob?.cancel()
+        checkpointJob = scope.launch {
+            while (true) {
+                delay(CHECKPOINT_MILLIS)
+                saveCheckpoint()
+            }
+        }
+    }
+
+    /** Stops the timer without giving up on the session. */
+    private fun pauseIdle(phase: IdlePhase) {
+        resumeJob?.cancel()
+        val idle = _state.value.idle
+        if (!idle.isRequested || idle.phase == phase) return
+        limitJob?.cancel()
+        checkpointJob?.cancel()
+        setIdle(idle.moveTo(phase, clock.monotonicMillis()))
+        saveCheckpoint()
+    }
+
+    private fun endIdle(notice: Notice?) {
+        limitJob?.cancel()
+        checkpointJob?.cancel()
+        val idle = _state.value.idle
+        if (idle.isRequested) {
+            if (idle.phase == IdlePhase.RUNNING) gateway.setGamesPlayed(emptyList())
+            log.add(TAG, "Idling ended${notice?.let { ": $it" }.orEmpty()}")
+            setIdle(IdleState())
+            saveCheckpoint()
+            if (_state.value.status == ConnectionStatus.ONLINE) {
+                scope.launch {
+                    delay(PLAYTIME_UPDATE_MILLIS)
+                    loadLibrary()
+                    if (!connectionWanted()) {
+                        libraryJob?.join()
+                        if (!connectionWanted()) closeConnection(ConnectionStatus.OFFLINE)
+                    }
+                }
+            } else if (!connectionWanted()) {
+                closeConnection(ConnectionStatus.OFFLINE)
+            }
+        }
+        if (notice != null) _state.update { it.copy(notice = notice) }
+    }
+
+    private fun onPlayingElsewhere(blocked: Boolean) {
+        if (blocked) {
+            playingElsewhere = true
+            log.add(TAG, "The account is playing on another device")
+            pauseIdle(IdlePhase.BLOCKED)
+        } else if (playingElsewhere) {
+            log.add(TAG, "The other device stopped playing")
+            resumeWhenFree(BLOCK_RELEASE_MILLIS)
+        }
+    }
+
+    /** Waits a moment, so that switching between two games elsewhere is not disturbed. */
+    private fun resumeWhenFree(delayMillis: Long) {
+        resumeJob?.cancel()
+        resumeJob = scope.launch {
+            delay(delayMillis)
+            playingElsewhere = false
+            playNow()
+        }
+    }
+
+    private fun scheduleLimit() {
+        limitJob?.cancel()
+        val idle = _state.value.idle
+        val limit = prefs.idleLimitMinutes * 60_000L
+        if (limit <= 0 || idle.phase != IdlePhase.RUNNING) return
+        limitJob = scope.launch {
+            delay((limit - idle.elapsedMillis(clock.monotonicMillis())).coerceAtLeast(0L))
+            limitJob = null // This job is about to finish, so ending the session must not cancel it.
+            endIdle(Notice.IDLE_LIMIT_REACHED)
+        }
+    }
+
+    private fun setIdle(idle: IdleState) = _state.update { it.copy(idle = idle) }
+
+    private fun saveCheckpoint() {
+        val idle = _state.value.idle
+        val checkpoint = if (idle.isRequested) {
+            IdleCheckpoint(idle.appIds, idle.elapsedMillis(clock.monotonicMillis()))
+        } else {
+            null
+        }
+        scope.launch { settings.saveCheckpoint(checkpoint) }
+    }
+
+    // endregion
+
+    // region Library
+
+    private fun loadLibrary() {
+        if (_state.value.status != ConnectionStatus.ONLINE || libraryJob?.isActive == true) return
+        val now = clock.monotonicMillis()
+        if (lastLibraryFetchAt?.let { now - it < LIBRARY_MIN_INTERVAL_MILLIS } == true) return
+        lastLibraryFetchAt = now
+        _state.update { it.copy(libraryLoading = true) }
+        libraryJob = scope.launch {
+            try {
+                val games = gateway.fetchLibrary()
+                val savedAt = clock.wallMillis()
+                _library.value = games
+                _state.update { it.copy(libraryUpdatedAt = savedAt) }
+                log.add(TAG, "Library loaded, ${games.size} games")
+                val stored = session
+                if (stored != null && rememberSession) {
+                    libraries.save(LibraryCodec.Snapshot(stored.steamId, savedAt, games))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.add(TAG, "Library could not be loaded: ${e.javaClass.simpleName}")
+                _state.update { it.copy(notice = Notice.LIBRARY_FAILED) }
+            } finally {
+                _state.update { it.copy(libraryLoading = false) }
+            }
+        }
+    }
+
+    // endregion
+
+    private fun setStatus(status: ConnectionStatus) = _state.update { it.copy(status = status) }
+
+    private companion object {
+        const val TAG = "session"
+        const val ATTEMPT_TIMEOUT_MILLIS = 45_000L
+        const val STABLE_AFTER_MILLIS = 60_000L
+        const val BACKGROUND_GRACE_MILLIS = 60_000L
+        const val LOGON_SETTLE_MILLIS = 3_000L
+        const val BLOCK_RELEASE_MILLIS = 60_000L
+        const val REPLACED_WINDOW_MILLIS = 60 * 60_000L
+        const val CHECKPOINT_MILLIS = 5 * 60_000L
+        const val PLAYTIME_UPDATE_MILLIS = 10_000L
+        const val LIBRARY_MIN_INTERVAL_MILLIS = 5_000L
+        const val LIBRARY_MAX_AGE_MILLIS = 6 * 60 * 60_000L
+        val RETRYABLE = setOf(
+            ConnectionStatus.OFFLINE,
+            ConnectionStatus.RECONNECTING,
+            ConnectionStatus.WAITING_FOR_NETWORK,
+        )
+        val ON_NETWORK = setOf(
+            ConnectionStatus.ONLINE,
+            ConnectionStatus.CONNECTING,
+            ConnectionStatus.RECONNECTING,
+        )
+    }
+}

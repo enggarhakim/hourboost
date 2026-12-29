@@ -1,0 +1,230 @@
+package id.nggr.hourboost.steam
+
+import id.nggr.hourboost.data.model.Game
+import id.nggr.hourboost.steam.authentication.SteamSignIn
+import id.nggr.hourboost.steam.connection.OkHttpSteamConnection
+import id.nggr.hourboost.steam.connection.SteamResults
+import id.nggr.hourboost.steam.library.LibraryRequest
+import `in`.dragonbra.javasteam.base.ClientMsgProtobuf
+import `in`.dragonbra.javasteam.enums.EMsg
+import `in`.dragonbra.javasteam.enums.EOSType
+import `in`.dragonbra.javasteam.enums.EResult
+import `in`.dragonbra.javasteam.networking.steam3.IConnectionFactory
+import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientGamesPlayed
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.LogOnDetails
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.SteamUser
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.AccountInfoCallback
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOffCallback
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.PlayingSessionStateCallback
+import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
+import `in`.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackMsg
+import `in`.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback
+import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
+import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration
+import id.nggr.hourboost.util.DiagnosticLog
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.future.await
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+
+/**
+ * Talks to Steam through JavaSteam.
+ *
+ * Every connection attempt gets a client of its own. JavaSteam 1.8.0 keeps connection state in
+ * fields that a late event of a previous connection can still change, and a fresh client rules
+ * that out. The configuration is shared, so the list of Steam servers is fetched only once.
+ */
+class JavaSteamGateway(
+    httpClient: OkHttpClient,
+    private val log: DiagnosticLog,
+) : SteamGateway {
+
+    private class Link(val attempt: Int, val client: SteamClient, val scope: CoroutineScope) {
+        @Volatile var lastTraffic = System.nanoTime()
+    }
+
+    private val channel = Channel<SteamEvent>(Channel.UNLIMITED)
+    override val events = channel.receiveAsFlow()
+
+    @Volatile private var link: Link? = null
+
+    private val configuration: SteamConfiguration = SteamConfiguration.create { builder ->
+        builder.withProtocolTypes(ProtocolTypes.WEB_SOCKET)
+        builder.withHttpClient(httpClient)
+        builder.withConnectionTimeout(CONNECT_TIMEOUT_MILLIS)
+        builder.withConnectionFactory(
+            IConnectionFactory { _, _ ->
+                OkHttpSteamConnection(httpClient) { link?.lastTraffic = System.nanoTime() }
+            },
+        )
+    }
+
+    private val errors = CoroutineExceptionHandler { _, error ->
+        log.add(TAG, "Unhandled ${error.javaClass.simpleName}")
+    }
+
+    override fun connect(attempt: Int) {
+        close()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + errors)
+        val current = Link(attempt, SteamClient(configuration, scope), scope)
+        link = current
+        scope.launch {
+            while (isActive) translate(current, current.client.waitForCallbackAsync())
+        }
+        // Fetches the server list on first use, which blocks.
+        scope.launch {
+            try {
+                if (link === current) current.client.connect()
+                if (link !== current) current.client.disconnect()
+            } catch (e: Exception) {
+                log.add(TAG, "Connecting failed: ${e.javaClass.simpleName}")
+                channel.trySend(SteamEvent.Disconnected(attempt))
+            }
+        }
+    }
+
+    override fun disconnect() = close()
+
+    private fun close(logOff: Boolean = false) {
+        val current = link ?: return
+        link = null
+        val cleanup = CoroutineScope(Dispatchers.IO + errors)
+        cleanup.launch {
+            try {
+                if (logOff && current.client.isConnected) {
+                    current.client.getHandler(SteamUser::class.java)?.logOff()
+                } else {
+                    current.client.disconnect()
+                }
+            } finally {
+                current.scope.cancel()
+            }
+        }
+    }
+
+    override fun logOff() = close(logOff = true)
+
+    private fun translate(source: Link, message: CallbackMsg) {
+        val attempt = source.attempt
+        val event = when (message) {
+            is ConnectedCallback -> SteamEvent.Connected(attempt)
+            is DisconnectedCallback -> SteamEvent.Disconnected(attempt)
+            is LoggedOnCallback -> {
+                if (message.result == EResult.OK) {
+                    watchHeartbeat(source)
+                    SteamEvent.LoggedOn(attempt, message.clientSteamID?.convertToUInt64() ?: 0L)
+                } else {
+                    log.add(TAG, "Logon result ${message.result}, ${message.extendedResult}")
+                    SteamEvent.LogOnFailed(attempt, SteamResults.logOnFailure(message.result))
+                }
+            }
+
+            is LoggedOffCallback -> {
+                log.add(TAG, "Logoff result ${message.result}")
+                SteamEvent.LoggedOff(attempt, SteamResults.logOffReason(message.result))
+            }
+
+            is AccountInfoCallback -> SteamEvent.DisplayName(attempt, message.personaName)
+            is PlayingSessionStateCallback ->
+                SteamEvent.PlayingElsewhere(attempt, message.isPlayingBlocked)
+
+            else -> return
+        }
+        channel.trySend(event)
+    }
+
+    /**
+     * Steam answers every heartbeat, so a long silence means that the connection is dead even if
+     * the socket has not noticed, which is common after a phone changes networks.
+     */
+    private fun watchHeartbeat(source: Link) {
+        source.lastTraffic = System.nanoTime()
+        source.scope.launch {
+            while (isActive) {
+                delay(WATCHDOG_INTERVAL_MILLIS)
+                val silence = (System.nanoTime() - source.lastTraffic) / 1_000_000
+                if (silence > MAX_SILENCE_MILLIS) {
+                    log.add(TAG, "No traffic for ${silence / 1000} s, giving the connection up")
+                    channel.trySend(SteamEvent.Disconnected(source.attempt))
+                    return@launch
+                }
+            }
+        }
+    }
+
+    override suspend fun signIn(request: SignInRequest, guard: GuardPrompt): SignInTokens {
+        val client = link?.client ?: throw SignInException(SignInError.CONNECTION)
+        return SteamSignIn(client).run(request, guard)
+    }
+
+    override fun logOn(accountName: String, refreshToken: String) {
+        val current = link ?: return
+        val details = LogOnDetails(
+            username = accountName,
+            accessToken = refreshToken, // JavaSteam's name for the field, but Steam wants this one.
+            shouldRememberPassword = true,
+            loginID = LOGIN_ID,
+        )
+        send(current) { getHandler(SteamUser::class.java)?.logOn(details) }
+    }
+
+    override suspend fun fetchLibrary(): List<Game> {
+        val client = link?.client ?: throw IllegalStateException("Not connected")
+        return LibraryRequest(client).run()
+    }
+
+    override fun setGamesPlayed(appIds: List<Int>) {
+        val current = link ?: return
+        val message = ClientMsgProtobuf<CMsgClientGamesPlayed.Builder>(
+            CMsgClientGamesPlayed::class.java,
+            EMsg.ClientGamesPlayedWithDataBlob,
+        )
+        message.body.clientOsType = EOSType.AndroidUnknown.code()
+        for (appId in appIds) {
+            message.body.addGamesPlayedBuilder().gameId = appId.toLong()
+        }
+        send(current) { send(message) }
+    }
+
+    /** Messages are only queued here, so this does not block and keeps their order. */
+    private inline fun send(target: Link, block: SteamClient.() -> Unit) {
+        try {
+            target.client.block()
+        } catch (e: Exception) {
+            log.add(TAG, "Message not sent: ${e.javaClass.simpleName}")
+            channel.trySend(SteamEvent.Disconnected(target.attempt))
+        }
+    }
+
+    override suspend fun renewRefreshToken(refreshToken: String): String? {
+        val client = link?.client ?: return null
+        val steamId = client.steamID ?: return null
+        val result = client.authentication
+            .generateAccessTokenForApp(steamId, refreshToken, allowRenewal = true)
+            .await()
+        return result.refreshToken.ifEmpty { null }
+    }
+
+    private companion object {
+        const val TAG = "steam"
+        const val CONNECT_TIMEOUT_MILLIS = 10_000L
+        const val WATCHDOG_INTERVAL_MILLIS = 60_000L
+        const val MAX_SILENCE_MILLIS = 120_000L
+
+        /**
+         * Steam ends an older session with the same number from the same public address. A number
+         * of our own keeps HourBoost from ending the session of another client at home.
+         */
+        const val LOGIN_ID = 0x48425354
+    }
+}

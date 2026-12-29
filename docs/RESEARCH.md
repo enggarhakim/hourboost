@@ -1,0 +1,73 @@
+# Research findings
+
+Checked on 29 December 2026 by reading source files, not READMEs. Revisions:
+
+| Project | Revision | Licence |
+| --- | --- | --- |
+| CardFarm-Android | 2772d8a | MIT |
+| UpdogFarmer | 8f2d185 | GPL-3.0 |
+| ArchiSteamFarm | 73ce3ec | Apache-2.0 |
+| JavaSteam | 1.8.0 tag, compared with 563d415 (unreleased 1.8.1) | MIT |
+
+GitHub issue trackers could not be read from the build environment, so issues were not reviewed.
+
+## Where each feature lives in the references
+
+| Feature | Reference |
+| --- | --- |
+| Sign-in, Steam Guard | CardFarm `SteamController.authenticate`, `resolveGuardAndPoll`; JavaSteam `SteamAuthentication`, `AuthSession` |
+| Tokens | CardFarm `SessionStore`; JavaSteam `LogOnDetails.accessToken` (it takes the refresh token) |
+| Game library | CardFarm `SteamController.fetchOwnedGames` (`Player.GetOwnedGames` over the Steam connection) |
+| Idling | CardFarm `playGames`, UpdogFarmer `SteamService.playGames`, ASF `ArchiHandler.PlayGames` |
+| Foreground service | CardFarm `SteamFarmService`, UpdogFarmer `SteamService` |
+| Conflicting sessions | ASF `Bot.OnPlayingSessionState`, `Bot.OnLoggedOff`; JavaSteam `PlayingSessionStateCallback` |
+| Rate limits | ASF `Bot.LoginCooldownInMinutes` (25) |
+
+## Decisions
+
+**JavaSteam 1.8.0 is the protocol library.** It is the newest tag and implements Steam's current
+authentication session flow (password encrypted with a key from Steam, then a refresh token).
+UpdogFarmer uses the older password logon and a Web API nonce, so its sign-in was not followed.
+
+**Idling is one message.** All references send `CMsgClientGamesPlayed` with the App IDs, and an
+empty list to stop. No game is launched. ArchiSteamFarm defines `MaxGamesPlayedConcurrently = 32`
+and calls it a limit of the Steam network. UpdogFarmer uses 32 too. HourBoost enforces it.
+
+**No Web API key.** `Player.GetOwnedGames` works over the signed-in connection and includes played
+free games, playtime and the time of the last session.
+
+**Conflicts.** JavaSteam documents that sending games while another client plays leads to a logoff
+with `LoggedInElsewhere`. HourBoost pauses, never calls `kickPlayingSession`, and resumes 60 seconds
+after the other device stops. If the session is replaced twice within an hour it gives up, as
+ArchiSteamFarm does.
+
+**Own WebSocket transport.** In JavaSteam 1.8.0 `TcpConnection` polls its socket every 100 ms, and
+`WebSocketConnection` (Ktor) can report a disconnect twice while `CMClient` dereferences a field that
+the first report cleared. `OkHttpSteamConnection` avoids both. The unreleased JavaSteam code also moved
+to OkHttp, and notes that Steam never answers WebSocket pings, so pings are off and the app watches the
+heartbeat replies instead.
+
+**One client per connection attempt**, so late events of an old connection cannot change a new one.
+
+**Bouncy Castle.** JavaSteam asks the provider "BC" for `RSA/None/PKCS1Padding`. Android's provider of
+that name is reduced, so the full one replaces it (CardFarm does this as well). HourBoost adds it at the
+end of the provider list to leave other cryptography untouched.
+
+**Storage.** CardFarm falls back to unencrypted preferences when the Keystore fails. HourBoost does
+not: the session then stays in memory only.
+
+**Foreground service type `specialUse`.** Android allows `dataSync` services six hours a day in the
+background when an app targets Android 15 or later, and no other type describes this work.
+See <https://developer.android.com/develop/background-work/services/fgs/timeout>.
+
+**Wake lock.** Steam needs regular heartbeats and timers do not run while the processor sleeps, so a
+partial wake lock is held during a session. It is released while there is no network.
+
+**Build versions.** AGP 8.13.2 with API 36, Kotlin 2.2.21, and the library versions JavaSteam 1.8.0 was
+built with. AGP 9.5 and API 37 exist, but moving to them is a separate step that needs a device test.
+
+## Licences
+
+CardFarm-Android and JavaSteam are MIT, and ArchiSteamFarm is Apache-2.0. HourBoost adapts ideas from
+them and contains no copied files. UpdogFarmer is GPL-3.0: it was read for behaviour only, and none of
+its code is used.

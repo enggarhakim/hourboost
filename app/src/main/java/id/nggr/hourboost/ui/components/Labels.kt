@@ -1,0 +1,51 @@
+package id.nggr.hourboost.ui.components
+
+import androidx.annotation.StringRes
+import id.nggr.hourboost.R
+import id.nggr.hourboost.data.model.SortOrder
+import id.nggr.hourboost.steam.SignInError
+import id.nggr.hourboost.steam.session.ConnectionStatus
+import id.nggr.hourboost.steam.session.Notice
+
+@StringRes
+fun statusText(status: ConnectionStatus): Int = when (status) {
+    ConnectionStatus.LOADING -> R.string.status_loading
+    ConnectionStatus.SIGNED_OUT -> R.string.status_signed_out
+    ConnectionStatus.SIGNING_IN -> R.string.status_signing_in
+    ConnectionStatus.OFFLINE -> R.string.status_offline
+    ConnectionStatus.WAITING_FOR_NETWORK -> R.string.status_no_network
+    ConnectionStatus.CONNECTING -> R.string.status_connecting
+    ConnectionStatus.RECONNECTING -> R.string.status_reconnecting
+    ConnectionStatus.COOLING_DOWN -> R.string.status_cooling_down
+    ConnectionStatus.ONLINE -> R.string.status_online
+}
+
+@StringRes
+fun noticeText(notice: Notice): Int = when (notice) {
+    Notice.IDLE_LIMIT_REACHED -> R.string.notice_limit
+    Notice.SESSION_EXPIRED -> R.string.notice_expired
+    Notice.SESSION_REPLACED -> R.string.notice_replaced
+    Notice.CONNECTION_LOST -> R.string.notice_connection_lost
+    Notice.ACCOUNT_DISABLED -> R.string.notice_account_disabled
+    Notice.LIBRARY_FAILED -> R.string.notice_library_failed
+}
+
+@StringRes
+fun signInErrorText(error: SignInError): Int = when (error) {
+    SignInError.WRONG_CREDENTIALS -> R.string.error_credentials
+    SignInError.RATE_LIMITED -> R.string.error_rate_limited
+    SignInError.GUARD_EXPIRED -> R.string.error_guard_expired
+    SignInError.GUARD_UNSUPPORTED -> R.string.error_guard_unsupported
+    SignInError.ACCOUNT_DISABLED -> R.string.notice_account_disabled
+    SignInError.CONNECTION -> R.string.error_connection
+    SignInError.STEAM_UNAVAILABLE -> R.string.error_unavailable
+    SignInError.CANCELLED -> R.string.error_unknown
+    SignInError.UNKNOWN -> R.string.error_unknown
+}
+
+@StringRes
+fun sortText(order: SortOrder): Int = when (order) {
+    SortOrder.TITLE -> R.string.sort_title
+    SortOrder.PLAYTIME -> R.string.sort_playtime
+    SortOrder.RECENTLY_PLAYED -> R.string.sort_recent
+}
