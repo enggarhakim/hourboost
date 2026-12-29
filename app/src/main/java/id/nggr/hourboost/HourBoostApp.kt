@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import org.bouncycastle.jce.provider.BouncyCastleProvider
+import org.spongycastle.jce.provider.BouncyCastleProvider
 
 class HourBoostApp : Application() {
 
@@ -39,12 +39,10 @@ class HourBoostApp : Application() {
     }
 
     /**
-     * JavaSteam asks the provider named "BC" for RSA. Android's own provider of that name lacks
-     * it, so the complete one takes its place. It goes to the end of the list, which leaves every
-     * other cryptographic operation in the app with Android's defaults.
+     * JavaSteam would register its provider in first place. Adding it at the end beforehand keeps
+     * Android's defaults for every other cryptographic operation, such as TLS and the Keystore.
      */
     private fun installCryptoProvider() {
-        Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME)
         Security.addProvider(BouncyCastleProvider())
     }
 }

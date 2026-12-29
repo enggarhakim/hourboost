@@ -37,9 +37,12 @@ import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration
+import `in`.dragonbra.javasteam.util.crypto.CryptoHelper
 import java.io.File
 import java.security.KeyPairGenerator
+import java.security.MessageDigest
 import javax.crypto.Cipher
+import javax.crypto.Mac
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -74,9 +77,17 @@ class DeviceTest {
 
     @Test fun passwordEncryptionIsAvailable() {
         val keys = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-        val cipher = Cipher.getInstance("RSA/None/PKCS1Padding", "BC")
+        assertEquals("SC", CryptoHelper.SEC_PROV)
+        val cipher = Cipher.getInstance("RSA/None/PKCS1Padding", CryptoHelper.SEC_PROV)
         cipher.init(Cipher.ENCRYPT_MODE, keys.public)
-        assertEquals(256, cipher.doFinal("password".toByteArray()).size)
+        val encrypted = cipher.doFinal("password".toByteArray())
+        val reader = Cipher.getInstance("RSA/ECB/PKCS1Padding").apply { init(Cipher.DECRYPT_MODE, keys.private) }
+        assertEquals("password", reader.doFinal(encrypted).decodeToString())
+        for (algorithm in listOf("AES/CBC/PKCS7Padding", "AES/ECB/NoPadding")) {
+            Cipher.getInstance(algorithm, CryptoHelper.SEC_PROV)
+        }
+        MessageDigest.getInstance("SHA-1", CryptoHelper.SEC_PROV)
+        Mac.getInstance("HmacSHA1", CryptoHelper.SEC_PROV)
     }
 
     /** The service needs the right type and permissions, and must leave when nothing needs it. */

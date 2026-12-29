@@ -49,9 +49,10 @@ heartbeat replies instead.
 
 **One client per connection attempt**, so late events of an old connection cannot change a new one.
 
-**Bouncy Castle.** JavaSteam asks the provider "BC" for `RSA/None/PKCS1Padding`. Android's provider of
-that name is reduced, so the full one replaces it (CardFarm does this as well). HourBoost adds it at the
-end of the provider list to leave other cryptography untouched.
+**Bouncy Castle.** JavaSteam needs `RSA/None/PKCS1Padding`, which Android's reduced "BC" provider lacks.
+CardFarm replaces that provider. HourBoost does not, because Android needs it for the key store behind TLS;
+the emulator test showed the crash. JavaSteam looks for a SpongyCastle provider first, so the app offers a
+small one under that name with four algorithms, last in the list.
 
 **Storage.** CardFarm falls back to unencrypted preferences when the Keystore fails. HourBoost does
 not: the session then stays in memory only.

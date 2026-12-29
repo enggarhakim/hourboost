@@ -14,16 +14,13 @@
 }
 -keepclassmembers class * implements in.dragonbra.javasteam.base.ISteamSerializable { <init>(); }
 
-# Bouncy Castle registers algorithms by class name. Only the ones that JavaSteam uses are kept,
-# and the provider skips the ones that are missing.
--keep class org.bouncycastle.jce.provider.BouncyCastleProvider { *; }
--keep class org.bouncycastle.jcajce.provider.asymmetric.RSA { *; }
--keep class org.bouncycastle.jcajce.provider.asymmetric.RSA$* { *; }
--keep class org.bouncycastle.jcajce.provider.asymmetric.rsa.** { *; }
--keep class org.bouncycastle.jcajce.provider.symmetric.AES { *; }
--keep class org.bouncycastle.jcajce.provider.symmetric.AES$* { *; }
--keep class org.bouncycastle.jcajce.provider.digest.SHA1 { *; }
--keep class org.bouncycastle.jcajce.provider.digest.SHA1$* { *; }
+# JavaSteam finds this class by name, and it names the Bouncy Castle classes as text.
+-keep class org.spongycastle.jce.provider.BouncyCastleProvider { *; }
+-keep class org.bouncycastle.jcajce.provider.asymmetric.rsa.CipherSpi { *; }
+-keep class org.bouncycastle.jcajce.provider.asymmetric.rsa.CipherSpi$NoPadding { *; }
+-keep class org.bouncycastle.jcajce.provider.symmetric.AES$ECB { *; }
+-keep class org.bouncycastle.jcajce.provider.digest.SHA1$Digest { *; }
+-keep class org.bouncycastle.jcajce.provider.digest.SHA1$HashMac { *; }
 
 # Parts of the libraries that do not exist on Android or are optional.
 -dontwarn org.bouncycastle.**
