@@ -36,6 +36,10 @@ and calls it a limit of the Steam network. UpdogFarmer uses 32 too. HourBoost en
 **No Web API key.** `Player.GetOwnedGames` works over the signed-in connection and includes played
 free games, playtime and the time of the last session.
 
+**Recently added, free and paid.** Steam's game list has no purchase data. HourBoost joins the licenses that
+Steam sends after the logon (`LicenseListCallback`, with dates) with the package contents from
+`SteamApps.picsGetProductInfo` (`appids`, `billingtype`).
+
 **Conflicts.** JavaSteam documents that sending games while another client plays leads to a logoff
 with `LoggedInElsewhere`. HourBoost pauses, never calls `kickPlayingSession`, and resumes 60 seconds
 after the other device stops. If the session is replaced twice within an hour it gives up, as

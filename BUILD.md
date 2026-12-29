@@ -33,3 +33,9 @@ For GitHub Actions, add repository secrets with the same names, except that the 
 GitHub Actions offers two packages when no release key is set: `-testkey` is the small release build and
 `-debug` the large debug build. Their keys are throwaway ones that change in every run, so uninstall
 the old one before installing the next. Uninstalling also signs you out.
+
+## Publishing a version
+
+Raise `versionCode` and `versionName`, update `CHANGELOG.md` and `docs/RELEASE_NOTES.md`, then push a tag such
+as `v1.0.1`. The release workflow prepares a draft release. With the signing secrets in place the package is
+ready to publish. Without them it is unsigned and has to be signed first with `apksigner`.

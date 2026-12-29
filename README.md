@@ -1,24 +1,13 @@
+<p align="center"><img src="docs/logo.svg" width="96" alt="HourBoost logo"></p>
+
 # HourBoost
 
 A small native Android app that idles games on your own Steam account, with a compact terminal-style
-interface and no images. It talks to Steam directly from the phone: no computer, server, root access or
-Web API key.
+interface. It talks to Steam directly from the phone: no computer, server, root access or Web API key.
 
-```
-HourBoost                    [settings]
-user    your name
-steam   connected
-idle    idling, games: 2
-time    01:23:45 on this phone, not Steam playtime
-/ title or app id
-[all] [none] [sort: playtime] [add] [refresh]
----------------------------------------
-[x] A game                    * 1,000 h
-[x] Another game                * 500 h
-[ ] A third game                 12.5 h
----------------------------------------
-2/32 selected               [stop idle]
-```
+[**Download the latest APK**](https://github.com/enggarhakim/hourboost/releases/latest) (Android 8.0 or later)
+
+![HourBoost screens: sign-in, game list, light theme and OLED theme](docs/screens.png)
 
 **Unofficial.** HourBoost is not affiliated with Valve. Raising playtime automatically may violate the
 Steam Subscriber Agreement and could lead to restrictions on your account. No tool can rule that out.
@@ -26,7 +15,9 @@ Steam Subscriber Agreement and could lead to restrictions on your account. No to
 ## What it does
 
 - Signs in with password and Steam Guard: email code, authenticator code or approval in the Steam app.
-- Lists games you have played, with search, sorting and offline cache. No artwork is loaded.
+- Lists your games with search and an offline cache. No artwork is loaded.
+- Sorts by recently played, recently added, free, paid, playtime or title.
+- OLED, dark and light themes with six accent colors.
 - Idles up to 32 games at once, which is Steam's limit, with a local session timer.
 - Keeps going with the screen off, reconnects by itself, and pauses while you play on another device.
 - Optional time limit, games added by App ID, and a redacted diagnostic log.
@@ -40,6 +31,7 @@ Android Keystore. There is no tracking, and the app contacts only Steam.
 
 - Android and some manufacturers may still stop background apps. The app resumes when it is allowed to.
 - The session timer is local. Only the playtime in the list comes from Steam, which may update it late.
+- "Free" and "paid" describe how a game joined your account, not its current price.
 - QR code sign-in is not included.
 - Signing out deletes the session from the phone. To revoke it at Steam as well, use "Deauthorize all
   devices" in your Steam Guard settings.

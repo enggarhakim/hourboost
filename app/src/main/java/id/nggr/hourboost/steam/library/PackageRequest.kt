@@ -22,7 +22,7 @@ internal class PackageRequest {
     suspend fun run(client: SteamClient, licenses: List<License>): List<OwnedPackage> {
         val apps = client.getHandler(SteamApps::class.java)
             ?: throw IllegalStateException("App information is not available")
-        val missing = licenses.distinctBy { it.packageID }.filter { it.packageID !in known }
+        val missing = licenses.distinctBy { it.packageID }.filter { !known.containsKey(it.packageID) }
         for (batch in missing.chunked(BATCH_SIZE)) {
             val requests = batch.map { PICSRequest(it.packageID, it.accessToken) }
             val answer = apps.picsGetProductInfo(emptyList(), requests).await()
