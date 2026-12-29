@@ -138,6 +138,7 @@
     <string name="credits">Inspired by CardFarm-Android, UpdogFarmer and ArchiSteamFarm. Diagnostic logs leave out account details and tokens.</string>
     <string name="field_games">games</string>
     <string name="list_summary">%1$s by %2$s</string>
+    <string name="list_summary_first">%1$s, %2$s first</string>
     <string name="tagged_playtime">%1$s, %2$s</string>
     <string name="section_appearance">appearance</string>
     <string name="theme">theme</string>

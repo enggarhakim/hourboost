@@ -123,7 +123,7 @@ jobs:
       # Lets the screens be reviewed from the log as well. They show sample data only.
       - name: Print screenshots
         if: always()
-        run: for f in shots/*.png; do echo "SHOT $f"; base64 -w 4000 "$f"; done
+        run: for f in shots/*.png; do echo "SHOT $f"; base64 -w 1000 "$f"; done
 
       - uses: actions/upload-artifact@v7
         if: always()

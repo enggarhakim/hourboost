@@ -183,6 +183,16 @@ class DeviceTest {
         sample.session.signOut()
         Thread.sleep(500)
         activity.finish()
+
+        // The real app, to see the system bars follow the theme.
+        runBlocking {
+            graph.settings.acceptDisclosure()
+            graph.settings.setThemeMode(ThemeMode.LIGHT)
+        }
+        val light = openApp()
+        capture("11-light-app")
+        runBlocking { graph.settings.setThemeMode(ThemeMode.DARK) }
+        light.finish()
     }
 
     @Composable

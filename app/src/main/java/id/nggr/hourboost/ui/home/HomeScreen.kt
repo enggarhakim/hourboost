@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,6 +96,16 @@ fun HomeScreen(
     var message by remember { mutableStateOf<String?>(null) }
     val active = remember(state.idle.appIds) { state.idle.appIds.toSet() }
 
+    // The list keeps its place by game, so a new order would otherwise open somewhere in the middle.
+    val listState = rememberLazyListState()
+    var shownSort by rememberSaveable { mutableStateOf(sort) }
+    LaunchedEffect(games) {
+        if (shownSort != sort) {
+            shownSort = sort
+            listState.scrollToItem(0)
+        }
+    }
+
     LaunchedEffect(model) {
         model.messages.collectLatest {
             message = resources.getString(it, IdleLimits.MAX_SIMULTANEOUS_GAMES)
@@ -150,7 +161,7 @@ fun HomeScreen(
             indicator = {}, // The refresh command shows the progress as text.
             modifier = Modifier.weight(1f),
         ) {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 val list = games
                 if (list != null) {
                     if (list.isEmpty()) item(key = "empty", contentType = "empty") { EmptyLibrary(state, query) }
@@ -227,7 +238,11 @@ private fun Session(state: SteamState, listed: Int?, sort: SortOrder) {
         Field(
             stringResource(R.string.field_games),
             stringResource(
-                R.string.list_summary,
+                if (sort == SortOrder.FREE || sort == SortOrder.PAID) {
+                    R.string.list_summary_first
+                } else {
+                    R.string.list_summary
+                },
                 listed?.let { String.format(Locale.US, "%,d", it) } ?: "-",
                 stringResource(sortText(sort)),
             ),
