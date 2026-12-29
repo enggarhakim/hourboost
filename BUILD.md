@@ -36,6 +36,6 @@ the old one before installing the next. Uninstalling also signs you out.
 
 ## Publishing a version
 
-Raise `versionCode` and `versionName`, update `CHANGELOG.md` and `docs/RELEASE_NOTES.md`, then push a tag such
-as `v1.0.1`. The release workflow prepares a draft release. With the signing secrets in place the package is
+Raise `versionCode` and `versionName`, update `CHANGELOG.md` and `docs/RELEASE_NOTES.md`, then run
+the Release workflow from the Actions tab. It prepares a draft release. With the signing secrets in place the package is
 ready to publish. Without them it is unsigned and has to be signed first with `apksigner`.

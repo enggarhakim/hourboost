@@ -1,9 +1,9 @@
 name: Release
 
-# Pushing a tag such as v1.0.0 builds that version and prepares a draft release.
+# Started by hand. Builds the version set in app/build.gradle.kts and prepares a draft release.
+# Publishing the draft creates the tag.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -47,11 +47,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          TAG=v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           OUT=app/build/outputs/apk/release
           if [ -f $OUT/app-release.apk ]; then
-            NAME=HourBoost-$GITHUB_REF_NAME.apk; mv $OUT/app-release.apk $NAME
+            NAME=HourBoost-$TAG.apk; mv $OUT/app-release.apk $NAME
           else
-            NAME=HourBoost-$GITHUB_REF_NAME-unsigned.apk; mv $OUT/app-release-unsigned.apk $NAME
+            NAME=HourBoost-$TAG-unsigned.apk; mv $OUT/app-release-unsigned.apk $NAME
           fi
           sha256sum $NAME
-          gh release create "$GITHUB_REF_NAME" $NAME --draft --title "HourBoost $GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
+          gh release create "$TAG" $NAME --draft --target "$GITHUB_SHA" --title "HourBoost $TAG" --notes-file docs/RELEASE_NOTES.md
