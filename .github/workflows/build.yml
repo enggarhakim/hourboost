@@ -96,10 +96,19 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          script: ./gradlew connectedReleaseAndroidTest -PtestRelease --stacktrace
+          profile: pixel_6
+          script: |
+            ./gradlew connectedReleaseAndroidTest -PtestRelease --stacktrace
+            mkdir -p shots && for n in 1-first-start 2-login 3-guard 4-home 5-idling 6-settings 7-licenses; do adb pull /data/local/tmp/hourboost-$n.png shots/; done
+
+      # Lets the screens be reviewed from the log as well. They show sample data only.
+      - name: Print screenshots
+        run: for f in shots/*.png; do echo "SHOT $f"; base64 -w 4000 "$f"; done
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: device-reports
-          path: app/build/reports/
+          path: |
+            app/build/reports/
+            shots/

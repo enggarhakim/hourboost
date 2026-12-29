@@ -50,6 +50,7 @@ android {
             if (testRelease) {
                 signingConfig = signingConfigs.getByName("debug")
                 proguardFile("proguard-device-test.pro")
+                testProguardFile("proguard-test-apk.pro")
             }
         }
     }

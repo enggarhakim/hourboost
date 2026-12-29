@@ -1,12 +1,33 @@
 package id.nggr.hourboost
 
 import android.content.Intent
+import android.os.ParcelFileDescriptor
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import id.nggr.hourboost.data.local.LibraryCodec
+import id.nggr.hourboost.data.local.LibraryFile
+import id.nggr.hourboost.data.model.Game
 import id.nggr.hourboost.security.EncryptedSessionStorage
 import id.nggr.hourboost.security.KeystoreCipher
+import id.nggr.hourboost.service.IdleService
+import id.nggr.hourboost.steam.GuardChallenge
 import id.nggr.hourboost.steam.connection.OkHttpSteamConnection
+import id.nggr.hourboost.steam.idle.IdlePhase
+import id.nggr.hourboost.steam.idle.IdleState
+import id.nggr.hourboost.steam.session.ConnectionStatus
+import id.nggr.hourboost.steam.session.SteamState
 import id.nggr.hourboost.steam.session.StoredSession
+import id.nggr.hourboost.ui.home.HomeScreen
+import id.nggr.hourboost.ui.home.HomeViewModel
+import id.nggr.hourboost.ui.login.LoginScreen
+import id.nggr.hourboost.ui.settings.LicensesScreen
+import id.nggr.hourboost.ui.settings.SettingsScreen
+import id.nggr.hourboost.ui.theme.HourBoostTheme
+import id.nggr.hourboost.util.SystemClocks
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.IConnectionFactory
 import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
@@ -19,6 +40,7 @@ import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfigurati
 import java.io.File
 import java.security.KeyPairGenerator
 import javax.crypto.Cipher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
@@ -33,6 +55,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DeviceTest {
 
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val graph = (context.applicationContext as HourBoostApp).graph
 
@@ -56,15 +79,98 @@ class DeviceTest {
         assertEquals(256, cipher.doFinal("password".toByteArray()).size)
     }
 
-    @Test fun appOpens() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+    /** The service needs the right type and permissions, and must leave when nothing needs it. */
+    @Test fun serviceEntersTheForegroundAndLeaves() {
+        val activity = openApp()
+        graph.log.clear()
+        IdleService.start(context, graph.log)
+        Thread.sleep(4_000)
+        assertFalse(graph.log.export(), graph.log.export().contains("refused"))
+        assertFalse(shell("dumpsys activity services id.nggr.hourboost").contains("isForeground=true"))
+        activity.finish()
+    }
+
+    /** Opens every screen with sample data. The pictures are collected by the CI workflow. */
+    @Test fun screensOpen() {
+        val activity = openApp()
+        capture("1-first-start")
+        val signedOut = SteamState(status = ConnectionStatus.SIGNED_OUT)
+        activity.show("2-login") { Login(signedOut) }
+        activity.show("3-guard") {
+            Login(
+                signedOut.copy(
+                    status = ConnectionStatus.SIGNING_IN,
+                    guard = GuardChallenge(GuardChallenge.CodeType.AUTHENTICATOR, canApproveInApp = true),
+                ),
+            )
+        }
+
+        // A second graph with sample files. It is never shown to the user, so it does not connect.
+        EncryptedSessionStorage(File(context.noBackupFilesDir, "session.bin"), KeystoreCipher(), graph.log)
+            .save(StoredSession("sample_account", "sample-token", 1L, "Sample player"))
+        val games = List(2_000) { Game(it + 1, "Sample game ${it + 1}", 60_000 / (it + 1) + 1, it.toLong()) }
+        LibraryFile(File(context.noBackupFilesDir, "library.txt"), graph.log)
+            .save(LibraryCodec.Snapshot(1L, SystemClocks.wallMillis(), games))
+        val sample = AppGraph(context.applicationContext as HourBoostApp)
+        sample.start()
+        val loaded = runBlocking {
+            withTimeout(10_000) { sample.session.state.first { it.status == ConnectionStatus.OFFLINE } }
+        }
+        assertEquals("Sample player", loaded.account?.displayName)
+        assertEquals(2_000, sample.session.library.value.size)
+
+        val model = HomeViewModel(sample)
+        Thread.sleep(500)
+        listOf(1, 2, 3).forEach(model::toggle)
+        activity.show("4-home") { Home(loaded, model) }
+        val idling = loaded.copy(
+            status = ConnectionStatus.ONLINE,
+            idle = IdleState(
+                IdlePhase.RUNNING,
+                listOf(1, 2),
+                accumulatedMillis = 5_025_000,
+                runningSince = SystemClocks.monotonicMillis(),
+            ),
+        )
+        activity.show("5-idling") { Home(idling, model) }
+        activity.show("6-settings") {
+            val settings by sample.settings.settings.collectAsStateWithLifecycle()
+            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, { "" }, {})
+        }
+        activity.show("7-licenses") { LicensesScreen {} }
+        sample.session.signOut()
+        Thread.sleep(500)
+        activity.finish()
+    }
+
+    @Composable
+    private fun Login(state: SteamState) = LoginScreen(state, { _, _, _ -> }, {}, {}, {})
+
+    @Composable
+    private fun Home(state: SteamState, model: HomeViewModel) = HomeScreen(state, model, {}, {}, {}, {}, {})
+
+    private fun openApp(): MainActivity {
         val activity = instrumentation.startActivitySync(
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        instrumentation.waitForIdleSync()
+        Thread.sleep(2_000)
         assertFalse(activity.isFinishing)
-        activity.finish()
+        return activity as MainActivity
     }
+
+    private fun MainActivity.show(name: String, content: @Composable () -> Unit) {
+        runOnUiThread { setContent { HourBoostTheme(content) } }
+        Thread.sleep(1_500)
+        capture(name)
+    }
+
+    private fun capture(name: String) {
+        shell("screencap -p /data/local/tmp/hourboost-$name.png")
+    }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .use { it.readBytes().decodeToString() }
 
     /** Uses Steam's public anonymous logon to exercise the transport and the protobuf messages. */
     @Test fun steamAnswersAnAnonymousLogon() = runBlocking {
