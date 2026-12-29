@@ -84,6 +84,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/android/sdk/ndk
+          df -h /
+
       - name: Allow hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -97,7 +102,6 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disk-size: 3000M
           script: |
             ./gradlew connectedReleaseAndroidTest -PtestRelease --stacktrace
             mkdir -p shots && for n in 1-first-start 2-login 3-guard 4-home 5-idling 6-settings 7-licenses; do adb pull /data/local/tmp/hourboost-$n.png shots/; done
