@@ -721,7 +721,7 @@ class SteamSessionManager(
         _state.update { it.copy(libraryLoading = true) }
         libraryJob = scope.launch {
             try {
-                val games = gateway.fetchLibrary()
+                val games = withKnownOwnership(gateway.fetchLibrary())
                 val savedAt = clock.wallMillis()
                 _library.value = games
                 _state.update { it.copy(libraryUpdatedAt = savedAt) }
@@ -738,6 +738,15 @@ class SteamSessionManager(
             } finally {
                 _state.update { it.copy(libraryLoading = false) }
             }
+        }
+    }
+
+    /** License data can be missing from an answer. What was learned earlier is still right then. */
+    private fun withKnownOwnership(games: List<Game>): List<Game> {
+        if (games.any { it.free != null }) return games
+        val known = _library.value.associateBy { it.appId }
+        return games.map { game ->
+            known[game.appId]?.let { game.copy(addedAt = it.addedAt, free = it.free) } ?: game
         }
     }
 

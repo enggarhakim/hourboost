@@ -2,6 +2,8 @@ package id.nggr.hourboost.data.model
 
 data class AppSettings(
     val disclosureAccepted: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val accent: Accent = Accent.BLUE,
     val sortOrder: SortOrder = SortOrder.PLAYTIME,
     val autoReconnect: Boolean = true,
     val restoreIdle: Boolean = true,

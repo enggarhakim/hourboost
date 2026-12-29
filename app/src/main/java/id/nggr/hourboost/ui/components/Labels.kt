@@ -2,7 +2,9 @@ package id.nggr.hourboost.ui.components
 
 import androidx.annotation.StringRes
 import id.nggr.hourboost.R
+import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.SortOrder
+import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.SignInError
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.Notice
@@ -48,4 +50,24 @@ fun sortText(order: SortOrder): Int = when (order) {
     SortOrder.TITLE -> R.string.sort_title
     SortOrder.PLAYTIME -> R.string.sort_playtime
     SortOrder.RECENTLY_PLAYED -> R.string.sort_recent
+    SortOrder.RECENTLY_ADDED -> R.string.sort_added
+    SortOrder.FREE -> R.string.sort_free
+    SortOrder.PAID -> R.string.sort_paid
+}
+
+@StringRes
+fun themeText(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.OLED -> R.string.theme_oled
+    ThemeMode.DARK -> R.string.theme_dark
+    ThemeMode.LIGHT -> R.string.theme_light
+}
+
+@StringRes
+fun accentText(accent: Accent): Int = when (accent) {
+    Accent.BLUE -> R.string.accent_blue
+    Accent.GREEN -> R.string.accent_green
+    Accent.AMBER -> R.string.accent_amber
+    Accent.PINK -> R.string.accent_pink
+    Accent.VIOLET -> R.string.accent_violet
+    Accent.MONO -> R.string.accent_mono
 }

@@ -112,7 +112,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             adb logcat -c
             ./gradlew connectedReleaseAndroidTest -PtestRelease --stacktrace || touch failed; adb logcat -d -s TestRunner:* AndroidRuntime:* > logcat.txt
-            mkdir -p shots && for n in 1-first-start 2-login 3-guard 4-home 5-idling 6-settings 7-licenses; do adb pull /data/local/tmp/hourboost-$n.png shots/; done
+            mkdir -p shots && for f in $(adb shell ls /data/local/tmp/ | tr -d "\r" | grep hourboost-); do adb pull /data/local/tmp/$f shots/; done
 
       - name: Test result
         if: always()

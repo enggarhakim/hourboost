@@ -1,7 +1,6 @@
 package id.nggr.hourboost.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +50,7 @@ import id.nggr.hourboost.steam.idle.IdlePhase
 import id.nggr.hourboost.steam.idle.IdleState
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
+import id.nggr.hourboost.ui.components.ChoiceDialog
 import id.nggr.hourboost.ui.components.Command
 import id.nggr.hourboost.ui.components.CommandGap
 import id.nggr.hourboost.ui.components.Field
@@ -59,6 +58,7 @@ import id.nggr.hourboost.ui.components.Gutter
 import id.nggr.hourboost.ui.components.Heading
 import id.nggr.hourboost.ui.components.LineHeight
 import id.nggr.hourboost.ui.components.Mark
+import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.Prompt
 import id.nggr.hourboost.ui.components.Rule
 import id.nggr.hourboost.ui.components.TerminalDialog
@@ -70,6 +70,7 @@ import id.nggr.hourboost.ui.components.statusText
 import id.nggr.hourboost.ui.theme.Palette
 import id.nggr.hourboost.util.Durations
 import id.nggr.hourboost.util.SystemClocks
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -89,6 +90,7 @@ fun HomeScreen(
     val query by model.query.collectAsStateWithLifecycle()
     val sort by model.sortOrder.collectAsStateWithLifecycle()
     val resources = LocalResources.current
+    var sorting by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val active = remember(state.idle.appIds) { state.idle.appIds.toSet() }
@@ -113,7 +115,7 @@ fun HomeScreen(
                 }
                 Command(stringResource(R.string.settings), onOpenSettings)
             }
-            Session(state)
+            Session(state, games?.size, sort)
             state.notice?.let {
                 Warning(stringResource(noticeText(it)), stringResource(R.string.dismiss), onDismissNotice)
             }
@@ -129,15 +131,10 @@ fun HomeScreen(
                     Command(stringResource(R.string.clear_search), { model.setQuery("") })
                 }
             }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(CommandGap),
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Command(stringResource(R.string.select_all), model::selectAllVisible)
                 Command(stringResource(R.string.clear), model::clearSelection, enabled = selected.isNotEmpty())
-                Command(stringResource(R.string.sort_by, stringResource(sortText(sort))), {
-                    model.setSortOrder(SortOrder.entries[(sort.ordinal + 1) % SortOrder.entries.size])
-                })
+                Command(stringResource(R.string.sort), { sorting = true })
                 Command(stringResource(R.string.add), { adding = true })
                 Command(
                     stringResource(if (state.libraryLoading) R.string.refreshing else R.string.refresh),
@@ -160,6 +157,7 @@ fun HomeScreen(
                     items(list, key = { it.appId }, contentType = { "game" }) { game ->
                         GameRow(
                             game = game,
+                            order = sort,
                             checked = game.appId in selected,
                             idling = state.idle.phase == IdlePhase.RUNNING && game.appId in active,
                             onToggle = { model.toggle(game.appId) },
@@ -181,11 +179,22 @@ fun HomeScreen(
         }
         Controls(state.idle, selected, active, onStart, model::stopIdle)
     }
+    if (sorting) {
+        ChoiceDialog(
+            title = stringResource(R.string.sort_by),
+            options = SortOrder.entries,
+            current = sort,
+            label = { stringResource(sortText(it)) },
+            cancelLabel = stringResource(R.string.cancel),
+            onChoose = model::setSortOrder,
+            onClose = { sorting = false },
+        )
+    }
     if (adding) AddGameDialog(onAdd = model::addManually, onClose = { adding = false })
 }
 
 @Composable
-private fun Session(state: SteamState) {
+private fun Session(state: SteamState, listed: Int?, sort: SortOrder) {
     val idle = state.idle
     Column(Modifier.padding(bottom = 6.dp)) {
         Field(
@@ -215,6 +224,14 @@ private fun Session(state: SteamState) {
             },
         )
         SessionClock(idle)
+        Field(
+            stringResource(R.string.field_games),
+            stringResource(
+                R.string.list_summary,
+                listed?.let { String.format(Locale.US, "%,d", it) } ?: "-",
+                stringResource(sortText(sort)),
+            ),
+        )
     }
 }
 
@@ -242,6 +259,7 @@ private fun SessionClock(idle: IdleState) {
 @Composable
 private fun GameRow(
     game: Game,
+    order: SortOrder,
     checked: Boolean,
     idling: Boolean,
     onToggle: () -> Unit,
@@ -262,7 +280,11 @@ private fun GameRow(
         Mark(if (checked) "[x]" else "[ ]", checked)
         Text(
             game.title,
-            color = if (idling) Palette.Connected else Palette.Text,
+            color = when {
+                idling -> Palette.Connected
+                checked -> Palette.Accent
+                else -> Palette.Text
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -271,13 +293,29 @@ private fun GameRow(
         if (game.addedManually) {
             Command(stringResource(R.string.remove_game), onRemove)
         } else {
-            Text(Durations.playtime(game.playtimeMinutes), color = Palette.TextMuted, maxLines = 1)
+            Text(detailOf(game, order), color = Palette.TextMuted, maxLines = 1)
         }
     }
 }
 
+/** Shows what the list is sorted by, so that the order explains itself. */
 @Composable
-private fun EmptyLibrary(state: SteamState, query: String) = Text(
+private fun detailOf(game: Game, order: SortOrder): String = when (order) {
+    SortOrder.RECENTLY_PLAYED -> Durations.date(game.lastPlayedAt)
+    SortOrder.RECENTLY_ADDED -> Durations.date(game.addedAt)
+    SortOrder.FREE, SortOrder.PAID -> game.free?.let {
+        stringResource(
+            R.string.tagged_playtime,
+            stringResource(if (it) R.string.sort_free else R.string.sort_paid),
+            Durations.playtime(game.playtimeMinutes),
+        )
+    } ?: Durations.playtime(game.playtimeMinutes)
+
+    SortOrder.PLAYTIME, SortOrder.TITLE -> Durations.playtime(game.playtimeMinutes)
+}
+
+@Composable
+private fun EmptyLibrary(state: SteamState, query: String) = Paragraph(
     stringResource(
         when {
             query.isNotBlank() -> R.string.empty_search
@@ -337,7 +375,7 @@ private fun AddGameDialog(onAdd: (String) -> Boolean, onClose: () -> Unit) {
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.add_game_help))
+            Paragraph(stringResource(R.string.add_game_help))
             Prompt(
                 value = text,
                 onValueChange = {

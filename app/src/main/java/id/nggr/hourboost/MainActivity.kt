@@ -13,8 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,12 +27,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.AppSettings
+import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.data.repository.SettingsRepository
 import id.nggr.hourboost.notification.IdleNotifications
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
 import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.TerminalDialog
 import id.nggr.hourboost.ui.home.HomeScreen
 import id.nggr.hourboost.ui.home.HomeViewModel
@@ -41,6 +44,7 @@ import id.nggr.hourboost.ui.settings.LicensesScreen
 import id.nggr.hourboost.ui.settings.SettingsScreen
 import id.nggr.hourboost.ui.theme.HourBoostTheme
 import id.nggr.hourboost.ui.theme.Palette
+import id.nggr.hourboost.ui.theme.paletteOf
 import kotlinx.coroutines.launch
 
 private enum class Screen { HOME, SETTINGS, LICENSES }
@@ -58,19 +62,31 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { home.startIdle() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val bars = SystemBarStyle.dark(Palette.Background.toArgb())
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         graph.session.resumeInterruptedIdle()
         setContent {
-            HourBoostTheme {
+            val settings by graph.settings.settings.collectAsStateWithLifecycle()
+            LaunchedEffect(settings.themeMode) { styleSystemBars(settings.themeMode) }
+            HourBoostTheme(settings.themeMode, settings.accent) {
                 Surface(Modifier.fillMaxSize(), color = Palette.Background) {
                     val state by graph.session.state.collectAsStateWithLifecycle()
-                    val settings by graph.settings.settings.collectAsStateWithLifecycle()
                     Content(state, settings)
                 }
             }
         }
+    }
+
+    /** Keeps the clock and the navigation bar readable on the chosen background. */
+    private fun styleSystemBars(mode: ThemeMode) {
+        val background = paletteOf(mode, Accent.MONO).background.toArgb()
+        val style = if (mode == ThemeMode.LIGHT) {
+            SystemBarStyle.light(background, background)
+        } else {
+            SystemBarStyle.dark(background)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        window.decorView.setBackgroundColor(background)
     }
 
     override fun onStart() {
@@ -127,6 +143,8 @@ class MainActivity : ComponentActivity() {
                 onOpenLicenses = { screen = Screen.LICENSES },
                 onAutoReconnect = { save { setAutoReconnect(it) } },
                 onRestoreIdle = { save { setRestoreIdle(it) } },
+                onTheme = { save { setThemeMode(it) } },
+                onAccent = { save { setAccent(it) } },
                 onSort = { save { setSortOrder(it) } },
                 onLimit = { save { setIdleLimit(it) } },
                 exportLog = ::diagnostics,
@@ -146,7 +164,7 @@ class MainActivity : ComponentActivity() {
             Command(stringResource(R.string.disclosure_leave), ::finish)
             Command(stringResource(R.string.disclosure_accept), { save { acceptDisclosure() } })
         },
-    ) { Text(stringResource(R.string.disclosure_body)) }
+    ) { Paragraph(stringResource(R.string.disclosure_body)) }
 
     private fun startIdle() {
         val permission = Manifest.permission.POST_NOTIFICATIONS

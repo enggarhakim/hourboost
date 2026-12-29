@@ -5,6 +5,8 @@ import id.nggr.hourboost.steam.authentication.SteamSignIn
 import id.nggr.hourboost.steam.connection.OkHttpSteamConnection
 import id.nggr.hourboost.steam.connection.SteamResults
 import id.nggr.hourboost.steam.library.LibraryRequest
+import id.nggr.hourboost.steam.library.Ownership
+import id.nggr.hourboost.steam.library.PackageRequest
 import `in`.dragonbra.javasteam.base.ClientMsgProtobuf
 import `in`.dragonbra.javasteam.enums.EMsg
 import `in`.dragonbra.javasteam.enums.EOSType
@@ -12,6 +14,8 @@ import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.IConnectionFactory
 import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientGamesPlayed
+import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
+import `in`.dragonbra.javasteam.steam.handlers.steamapps.callback.LicenseListCallback
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.LogOnDetails
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.SteamUser
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.AccountInfoCallback
@@ -24,17 +28,21 @@ import `in`.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration
 import id.nggr.hourboost.util.DiagnosticLog
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 
 /**
@@ -51,12 +59,17 @@ class JavaSteamGateway(
 
     private class Link(val attempt: Int, val client: SteamClient, val scope: CoroutineScope) {
         @Volatile var lastTraffic = System.nanoTime()
+
+        /** Steam sends these on its own shortly after the logon. */
+        val licenses = CompletableDeferred<List<License>>()
     }
 
     private val channel = Channel<SteamEvent>(Channel.UNLIMITED)
     override val events = channel.receiveAsFlow()
 
     @Volatile private var link: Link? = null
+
+    private val packages = PackageRequest()
 
     private val configuration: SteamConfiguration = SteamConfiguration.create { builder ->
         builder.withProtocolTypes(ProtocolTypes.WEB_SOCKET)
@@ -138,6 +151,11 @@ class JavaSteamGateway(
             is PlayingSessionStateCallback ->
                 SteamEvent.PlayingElsewhere(attempt, message.isPlayingBlocked)
 
+            is LicenseListCallback -> {
+                source.licenses.complete(message.licenseList)
+                return
+            }
+
             else -> return
         }
         channel.trySend(event)
@@ -179,8 +197,17 @@ class JavaSteamGateway(
     }
 
     override suspend fun fetchLibrary(): List<Game> {
-        val client = link?.client ?: throw IllegalStateException("Not connected")
-        return LibraryRequest(client).run()
+        val current = link ?: throw IllegalStateException("Not connected")
+        val games = LibraryRequest(current.client).run()
+        return try {
+            val licenses = withTimeout(LICENSE_TIMEOUT_MILLIS) { current.licenses.await() }
+            Ownership.apply(games, packages.run(current.client, licenses))
+        } catch (e: Exception) {
+            // The list is useful without this. Only a cancelled caller may stop here.
+            currentCoroutineContext().ensureActive()
+            log.add(TAG, "License details are missing: ${e.javaClass.simpleName}")
+            games
+        }
     }
 
     override fun setGamesPlayed(appIds: List<Int>) {
@@ -218,6 +245,7 @@ class JavaSteamGateway(
     private companion object {
         const val TAG = "steam"
         const val CONNECT_TIMEOUT_MILLIS = 10_000L
+        const val LICENSE_TIMEOUT_MILLIS = 15_000L
         const val WATCHDOG_INTERVAL_MILLIS = 60_000L
         const val MAX_SILENCE_MILLIS = 120_000L
 

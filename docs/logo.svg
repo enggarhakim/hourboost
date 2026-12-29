@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
+  <title>HourBoost</title>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#0F141B"/>
+  <path fill="#F1F5F9" d="M33,34 H40.5 V74 H33 Z M67.5,34 H75 V74 H67.5 Z"/>
+  <path fill="#66C0F4" d="M43.5,51.5 L54,41 L64.5,51.5 V60 L54,49.5 L43.5,60 Z"/>
+  <path fill="#3B7EA6" d="M43.5,65.5 L54,55 L64.5,65.5 V74 L54,63.5 L43.5,74 Z"/>
+</svg>

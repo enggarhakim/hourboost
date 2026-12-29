@@ -4,7 +4,7 @@ import id.nggr.hourboost.data.model.Game
 
 /** Stores the library as one line per game, with the title last because it is free text. */
 object LibraryCodec {
-    private const val HEADER = "hourboost-library-1"
+    private const val HEADER = "hourboost-library-2"
 
     class Snapshot(val steamId: Long, val savedAt: Long, val games: List<Game>)
 
@@ -14,6 +14,8 @@ object LibraryCodec {
             append('\n').append(game.appId)
             append('\t').append(game.playtimeMinutes)
             append('\t').append(game.lastPlayedAt)
+            append('\t').append(game.addedAt)
+            append('\t').append(game.free?.toString().orEmpty())
             append('\t').append(game.title.map { if (it.isISOControl()) ' ' else it }.joinToString(""))
         }
     }
@@ -26,13 +28,15 @@ object LibraryCodec {
         val steamId = header[1].toLongOrNull() ?: return null
         val savedAt = header[2].toLongOrNull() ?: return null
         val games = lines.drop(1).mapNotNull { line ->
-            val parts = line.split('\t', limit = 4)
-            if (parts.size != 4) return@mapNotNull null
+            val parts = line.split('\t', limit = 6)
+            if (parts.size != 6) return@mapNotNull null
             Game(
                 appId = parts[0].toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null,
                 playtimeMinutes = parts[1].toIntOrNull() ?: return@mapNotNull null,
                 lastPlayedAt = parts[2].toLongOrNull() ?: return@mapNotNull null,
-                title = parts[3],
+                addedAt = parts[3].toLongOrNull() ?: return@mapNotNull null,
+                free = parts[4].toBooleanStrictOrNull(),
+                title = parts[5],
             )
         }
         return Snapshot(steamId, savedAt, games)

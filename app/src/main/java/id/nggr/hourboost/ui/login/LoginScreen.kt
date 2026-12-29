@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,8 +37,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
 import id.nggr.hourboost.steam.GuardChallenge
 import id.nggr.hourboost.steam.session.ConnectionStatus
@@ -48,6 +49,7 @@ import id.nggr.hourboost.ui.components.Gutter
 import id.nggr.hourboost.ui.components.Heading
 import id.nggr.hourboost.ui.components.LineHeight
 import id.nggr.hourboost.ui.components.Mark
+import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.Prompt
 import id.nggr.hourboost.ui.components.Warning
 import id.nggr.hourboost.ui.components.noticeText
@@ -68,10 +70,21 @@ fun LoginScreen(
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
             .padding(Gutter),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // The scroll container is as tall as the screen at least, so this centers short content.
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Heading("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}")
-        Text(stringResource(R.string.login_subtitle), color = Palette.TextMuted)
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall,
+            color = Palette.Accent,
+        )
+        Text(
+            stringResource(R.string.login_subtitle),
+            color = Palette.TextMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
         state.notice?.let {
             Warning(stringResource(noticeText(it)), stringResource(R.string.dismiss), onDismissNotice)
         }
@@ -170,7 +183,7 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
 
     Heading("# ${stringResource(R.string.guard_title)}")
     val hint = guard.emailHint
-    Text(
+    Paragraph(
         when {
             guard.codeType == GuardChallenge.CodeType.EMAIL && hint != null ->
                 stringResource(R.string.guard_email_at, hint)
@@ -214,4 +227,4 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
 /** A line that screen readers announce when it appears. */
 @Composable
 private fun Output(text: String, color: Color) =
-    Text(text, color = color, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Text(text, color = color, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

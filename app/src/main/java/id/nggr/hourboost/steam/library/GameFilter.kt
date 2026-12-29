@@ -5,8 +5,9 @@ import id.nggr.hourboost.data.model.SortOrder
 
 object GameFilter {
 
-    /** Keeps only games that have recorded playtime, which is the default library view. */
-    fun playedOnly(games: List<Game>): List<Game> = games.filter { it.playtimeMinutes > 0 }
+    /** Games with recorded playtime, or all of them for an order that is about ownership. */
+    fun visible(games: List<Game>, order: SortOrder): List<Game> =
+        if (order.showsUnplayed) games else games.filter { it.playtimeMinutes > 0 }
 
     /** Adds manually entered App IDs that Steam did not list, without duplicating those it did. */
     fun withManual(games: List<Game>, manualAppIds: Set<Int>): List<Game> {
@@ -29,13 +30,17 @@ object GameFilter {
             }
         }
         val byTitle = compareBy<Game, String>(String.CASE_INSENSITIVE_ORDER) { it.title }.thenBy { it.appId }
-        return when (order) {
-            SortOrder.TITLE -> matching.sortedWith(byTitle)
-            SortOrder.PLAYTIME ->
-                matching.sortedWith(compareByDescending<Game> { it.playtimeMinutes }.then(byTitle))
-            SortOrder.RECENTLY_PLAYED ->
-                matching.sortedWith(compareByDescending<Game> { it.lastPlayedAt }.then(byTitle))
-        }
+        val byPlaytime = compareByDescending<Game> { it.playtimeMinutes }.then(byTitle)
+        return matching.sortedWith(
+            when (order) {
+                SortOrder.RECENTLY_PLAYED -> compareByDescending<Game> { it.lastPlayedAt }.then(byTitle)
+                SortOrder.RECENTLY_ADDED -> compareByDescending<Game> { it.addedAt }.then(byTitle)
+                SortOrder.FREE -> compareByDescending<Game> { it.free == true }.then(byPlaytime)
+                SortOrder.PAID -> compareByDescending<Game> { it.free == false }.then(byPlaytime)
+                SortOrder.PLAYTIME -> byPlaytime
+                SortOrder.TITLE -> byTitle
+            },
+        )
     }
 
     /** Accepts a plain App ID or a store page address. Returns null when there is no valid ID. */

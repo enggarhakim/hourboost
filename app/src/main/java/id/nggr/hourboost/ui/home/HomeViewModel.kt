@@ -48,12 +48,12 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     /** The visible games, or null until the first result is there. */
     val games: StateFlow<List<Game>?> = combine(
-        graph.session.library.map(GameFilter::playedOnly),
+        graph.session.library,
         graph.settings.settings.map { it.manualAppIds }.distinctUntilChanged(),
         _query.debounce { if (it.isEmpty()) 0L else SEARCH_DELAY_MILLIS },
         sortOrder,
     ) { library, manual, query, order ->
-        GameFilter.apply(GameFilter.withManual(library, manual), query, order)
+        GameFilter.apply(GameFilter.withManual(GameFilter.visible(library, order), manual), query, order)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

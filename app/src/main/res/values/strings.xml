@@ -54,7 +54,7 @@
     <string name="notice_library_failed">Your games could not be updated. Try refresh.</string>
 
     <string name="idle_stopped">not idling</string>
-    <string name="idle_running">idling, games: %1$d</string>
+    <string name="idle_running">idling %1$d</string>
     <string name="idle_recovering">resumes when Steam is connected</string>
     <string name="idle_blocked">paused, you are playing on another device</string>
     <string name="reconnect_now">reconnect</string>
@@ -66,7 +66,10 @@
     <string name="refresh">refresh</string>
     <string name="sort_title">title</string>
     <string name="sort_playtime">playtime</string>
-    <string name="sort_recent">recent</string>
+    <string name="sort_recent">recently played</string>
+    <string name="sort_added">recently added</string>
+    <string name="sort_free">free</string>
+    <string name="sort_paid">paid</string>
     <string name="game_idling">Idling now</string>
     <string name="remove_game">remove</string>
     <string name="empty_search">No game matches your search.</string>
@@ -127,9 +130,26 @@
     <string name="field_steam">steam</string>
     <string name="field_idle">idle</string>
     <string name="field_time">time</string>
-    <string name="session_time">%1$s on this phone, not Steam playtime</string>
-    <string name="sort_by">sort: %1$s</string>
+    <string name="session_time">%1$s (local timer)</string>
+    <string name="sort">sort</string>
+    <string name="sort_by">sort by</string>
     <string name="refreshing">refreshing...</string>
     <string name="selection_count">%1$d/%2$d selected</string>
     <string name="credits">Inspired by CardFarm-Android, UpdogFarmer and ArchiSteamFarm. Diagnostic logs leave out account details and tokens.</string>
+    <string name="field_games">games</string>
+    <string name="list_summary">%1$s by %2$s</string>
+    <string name="tagged_playtime">%1$s, %2$s</string>
+    <string name="section_appearance">appearance</string>
+    <string name="theme">theme</string>
+    <string name="theme_oled">oled</string>
+    <string name="theme_dark">dark</string>
+    <string name="theme_light">light</string>
+    <string name="accent">accent color</string>
+    <string name="accent_blue">blue</string>
+    <string name="accent_green">green</string>
+    <string name="accent_amber">amber</string>
+    <string name="accent_pink">pink</string>
+    <string name="accent_violet">violet</string>
+    <string name="accent_mono">mono</string>
+    <string name="session_note">The timer runs on this phone. Only the playtime in the list comes from Steam. Recently added, free and paid also list games you have not played yet.</string>
 </resources>

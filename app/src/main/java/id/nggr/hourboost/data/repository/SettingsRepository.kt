@@ -11,8 +11,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.AppSettings
 import id.nggr.hourboost.data.model.SortOrder
+import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.session.IdleCheckpoint
 import id.nggr.hourboost.steam.session.SettingsSource
 import java.io.IOException
@@ -57,6 +59,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     suspend fun setSortOrder(order: SortOrder) = write { it[SORT] = order.name }
 
+    suspend fun setThemeMode(mode: ThemeMode) = write { it[THEME] = mode.name }
+
+    suspend fun setAccent(accent: Accent) = write { it[ACCENT] = accent.name }
+
     suspend fun setAutoReconnect(enabled: Boolean) = write { it[RECONNECT] = enabled }
 
     suspend fun setRestoreIdle(enabled: Boolean) = write { it[RESTORE] = enabled }
@@ -100,6 +106,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     private fun read(values: Preferences) = AppSettings(
         disclosureAccepted = values[DISCLOSURE] ?: false,
+        themeMode = ThemeMode.entries.firstOrNull { it.name == values[THEME] } ?: ThemeMode.DARK,
+        accent = Accent.entries.firstOrNull { it.name == values[ACCENT] } ?: Accent.BLUE,
         sortOrder = SortOrder.entries.firstOrNull { it.name == values[SORT] } ?: SortOrder.PLAYTIME,
         autoReconnect = values[RECONNECT] ?: true,
         restoreIdle = values[RESTORE] ?: true,
@@ -113,6 +121,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     private companion object {
         val DISCLOSURE = booleanPreferencesKey("disclosure_accepted")
+        val THEME = stringPreferencesKey("theme_mode")
+        val ACCENT = stringPreferencesKey("accent")
         val SORT = stringPreferencesKey("sort_order")
         val RECONNECT = booleanPreferencesKey("auto_reconnect")
         val RESTORE = booleanPreferencesKey("restore_idle")

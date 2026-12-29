@@ -4,6 +4,9 @@
 -keep class kotlin.** { *; }
 -keep class androidx.compose.runtime.** { *; }
 -keep class androidx.activity.** { *; }
+-keep class androidx.compose.ui.** { *; }
+-keep class androidx.compose.foundation.layout.** { *; }
+-keep class androidx.compose.material3.** { *; }
 -keep class androidx.tracing.** { *; }
 -keep class androidx.concurrent.** { *; }
 -keep class androidx.lifecycle.** { *; }

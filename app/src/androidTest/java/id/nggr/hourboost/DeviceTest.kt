@@ -3,14 +3,21 @@ package id.nggr.hourboost
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import id.nggr.hourboost.data.local.LibraryCodec
 import id.nggr.hourboost.data.local.LibraryFile
+import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.Game
+import id.nggr.hourboost.data.model.SortOrder
+import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.security.EncryptedSessionStorage
 import id.nggr.hourboost.security.KeystoreCipher
 import id.nggr.hourboost.service.IdleService
@@ -18,19 +25,25 @@ import id.nggr.hourboost.steam.GuardChallenge
 import id.nggr.hourboost.steam.connection.OkHttpSteamConnection
 import id.nggr.hourboost.steam.idle.IdlePhase
 import id.nggr.hourboost.steam.idle.IdleState
+import id.nggr.hourboost.steam.library.PackageRequest
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
 import id.nggr.hourboost.steam.session.StoredSession
+import id.nggr.hourboost.ui.components.ChoiceDialog
+import id.nggr.hourboost.ui.components.sortText
 import id.nggr.hourboost.ui.home.HomeScreen
 import id.nggr.hourboost.ui.home.HomeViewModel
 import id.nggr.hourboost.ui.login.LoginScreen
 import id.nggr.hourboost.ui.settings.LicensesScreen
 import id.nggr.hourboost.ui.settings.SettingsScreen
 import id.nggr.hourboost.ui.theme.HourBoostTheme
+import id.nggr.hourboost.ui.theme.Palette
 import id.nggr.hourboost.util.SystemClocks
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.IConnectionFactory
 import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientLicenseList
+import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.SteamUser
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback
 import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
@@ -106,10 +119,10 @@ class DeviceTest {
         shell("settings put global hide_error_dialogs 1") // The slow emulator interrupts itself.
         shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
         val activity = openApp()
-        capture("1-first-start")
+        capture("01-first-start")
         val signedOut = SteamState(status = ConnectionStatus.SIGNED_OUT)
-        activity.show("2-login") { Login(signedOut) }
-        activity.show("3-guard") {
+        activity.show("02-login") { Login(signedOut) }
+        activity.show("03-guard") {
             Login(
                 signedOut.copy(
                     status = ConnectionStatus.SIGNING_IN,
@@ -121,7 +134,14 @@ class DeviceTest {
         // A second graph with sample files. It is never shown to the user, so it does not connect.
         EncryptedSessionStorage(File(context.noBackupFilesDir, "session.bin"), KeystoreCipher(), graph.log)
             .save(StoredSession("sample_account", "sample-token", 1L, "Sample player"))
-        val games = List(2_000) { Game(it + 1, "Sample game ${it + 1}", 60_000 / (it + 1) + 1, it.toLong()) }
+        val games = List(2_000) { Game(
+                appId = it + 1,
+                title = "Sample game ${it + 1}",
+                playtimeMinutes = 60_000 / (it + 1) + 1,
+                lastPlayedAt = 1_798_000_000L - it * 90_000L,
+                addedAt = 1_798_000_000L - it * 200_000L,
+                free = it % 3 == 0,
+            ) }
         LibraryFile(File(context.noBackupFilesDir, "library.txt"), graph.log)
             .save(LibraryCodec.Snapshot(1L, SystemClocks.wallMillis(), games))
         val sample = AppGraph(context.applicationContext as HourBoostApp)
@@ -135,7 +155,7 @@ class DeviceTest {
         val model = HomeViewModel(sample)
         Thread.sleep(500)
         listOf(1, 2, 3).forEach(model::toggle)
-        activity.show("4-home") { Home(loaded, model) }
+        activity.show("04-home") { Home(loaded, model) }
         val idling = loaded.copy(
             status = ConnectionStatus.ONLINE,
             idle = IdleState(
@@ -145,12 +165,21 @@ class DeviceTest {
                 runningSince = SystemClocks.monotonicMillis(),
             ),
         )
-        activity.show("5-idling") { Home(idling, model) }
-        activity.show("6-settings") {
+        activity.show("05-idling") { Home(idling, model) }
+        activity.show("06-settings") {
             val settings by sample.settings.settings.collectAsStateWithLifecycle()
-            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, { "" }, {})
+            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, {}, {}, { "" }, {})
         }
-        activity.show("7-licenses") { LicensesScreen {} }
+        activity.show("07-licenses") { LicensesScreen {} }
+        model.setSortOrder(SortOrder.RECENTLY_ADDED)
+        activity.show("08-light-recently-added", ThemeMode.LIGHT) { Home(idling, model) }
+        model.setSortOrder(SortOrder.FREE)
+        activity.show("09-oled-free", ThemeMode.OLED, Accent.GREEN) { Home(idling, model) }
+        activity.show("10-sort", ThemeMode.DARK, Accent.AMBER) {
+            Home(idling, model)
+            ChoiceDialog("sort by", SortOrder.entries, SortOrder.FREE, { stringResource(sortText(it)) }, "cancel", {}, {})
+        }
+        model.setSortOrder(SortOrder.PLAYTIME)
         sample.session.signOut()
         Thread.sleep(500)
         activity.finish()
@@ -171,8 +200,19 @@ class DeviceTest {
         return activity as MainActivity
     }
 
-    private fun MainActivity.show(name: String, content: @Composable () -> Unit) {
-        runOnUiThread { setContent { HourBoostTheme(content) } }
+    private fun MainActivity.show(
+        name: String,
+        mode: ThemeMode = ThemeMode.DARK,
+        accent: Accent = Accent.BLUE,
+        content: @Composable () -> Unit,
+    ) {
+        runOnUiThread {
+            setContent {
+                HourBoostTheme(mode, accent) {
+                    Surface(Modifier.fillMaxSize(), color = Palette.Background, content = content)
+                }
+            }
+        }
         Thread.sleep(1_500)
         capture(name)
     }
@@ -206,8 +246,15 @@ class DeviceTest {
                 }
             }
         }
+        // The package that every anonymous logon receives. It is free and contains server tools.
+        val license = License(
+            CMsgClientLicenseList.License.newBuilder().setPackageId(17906).setTimeCreated(1_700_000_000).build(),
+        )
+        val owned = withTimeout(30_000) { PackageRequest().run(client, listOf(license)) }.single()
         client.disconnect()
         assertEquals(EResult.OK, result)
+        assertEquals(1_700_000_000L, owned.addedAt)
+        assertTrue("${owned.appIds}", owned.appIds.isNotEmpty())
         assertTrue(client.servers.getAllEndPoints().isNotEmpty())
     }
 }

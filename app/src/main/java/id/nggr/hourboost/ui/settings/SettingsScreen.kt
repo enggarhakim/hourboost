@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -43,20 +42,27 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
+import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.AppSettings
 import id.nggr.hourboost.data.model.SortOrder
+import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.session.SteamState
+import id.nggr.hourboost.ui.components.ChoiceDialog
 import id.nggr.hourboost.ui.components.Command
 import id.nggr.hourboost.ui.components.Gutter
 import id.nggr.hourboost.ui.components.Heading
 import id.nggr.hourboost.ui.components.LineHeight
 import id.nggr.hourboost.ui.components.Mark
+import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.Rule
 import id.nggr.hourboost.ui.components.TerminalDialog
+import id.nggr.hourboost.ui.components.accentText
 import id.nggr.hourboost.ui.components.sortText
+import id.nggr.hourboost.ui.components.themeText
 import id.nggr.hourboost.ui.theme.Palette
+import id.nggr.hourboost.ui.theme.paletteOf
 
-private enum class SettingsDialog { LIMIT, LOGOUT }
+private enum class SettingsDialog { THEME, ACCENT, SORT, LIMIT, LOGOUT }
 
 private val LIMITS_IN_MINUTES = listOf(0, 30, 60, 120, 240, 480, 720, 1440)
 
@@ -68,6 +74,8 @@ fun SettingsScreen(
     onOpenLicenses: () -> Unit,
     onAutoReconnect: (Boolean) -> Unit,
     onRestoreIdle: (Boolean) -> Unit,
+    onTheme: (ThemeMode) -> Unit,
+    onAccent: (Accent) -> Unit,
     onSort: (SortOrder) -> Unit,
     onLimit: (Int) -> Unit,
     exportLog: () -> String,
@@ -97,7 +105,17 @@ fun SettingsScreen(
                 dialog = SettingsDialog.LIMIT
             }
             Item(stringResource(R.string.default_sort), stringResource(sortText(settings.sortOrder))) {
-                onSort(SortOrder.entries[(settings.sortOrder.ordinal + 1) % SortOrder.entries.size])
+                dialog = SettingsDialog.SORT
+            }
+
+            Note(stringResource(R.string.session_note))
+
+            Section(R.string.section_appearance)
+            Item(stringResource(R.string.theme), stringResource(themeText(settings.themeMode))) {
+                dialog = SettingsDialog.THEME
+            }
+            Item(stringResource(R.string.accent), stringResource(accentText(settings.accent))) {
+                dialog = SettingsDialog.ACCENT
             }
 
             Section(R.string.section_background)
@@ -117,31 +135,46 @@ fun SettingsScreen(
     }
 
     when (dialog) {
-        SettingsDialog.LIMIT -> TerminalDialog(
+        SettingsDialog.THEME -> ChoiceDialog(
+            title = stringResource(R.string.theme),
+            options = ThemeMode.entries,
+            current = settings.themeMode,
+            label = { stringResource(themeText(it)) },
+            cancelLabel = stringResource(R.string.cancel),
+            onChoose = onTheme,
+            onClose = { dialog = null },
+        )
+
+        SettingsDialog.ACCENT -> ChoiceDialog(
+            title = stringResource(R.string.accent),
+            options = Accent.entries,
+            current = settings.accent,
+            label = { stringResource(accentText(it)) },
+            cancelLabel = stringResource(R.string.cancel),
+            onChoose = onAccent,
+            onClose = { dialog = null },
+            color = { paletteOf(settings.themeMode, it).accent },
+        )
+
+        SettingsDialog.SORT -> ChoiceDialog(
+            title = stringResource(R.string.default_sort),
+            options = SortOrder.entries,
+            current = settings.sortOrder,
+            label = { stringResource(sortText(it)) },
+            cancelLabel = stringResource(R.string.cancel),
+            onChoose = onSort,
+            onClose = { dialog = null },
+        )
+
+        SettingsDialog.LIMIT -> ChoiceDialog(
             title = stringResource(R.string.idle_limit),
-            onDismiss = { dialog = null },
-            actions = { Command(stringResource(R.string.cancel), { dialog = null }) },
-        ) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                LIMITS_IN_MINUTES.forEach { minutes ->
-                    val chosen = minutes == settings.idleLimitMinutes
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(chosen, role = Role.RadioButton) {
-                                onLimit(minutes)
-                                dialog = null
-                            }
-                            .heightIn(min = LineHeight),
-                    ) {
-                        Mark(if (chosen) "(*)" else "( )", chosen)
-                        Text(limitText(minutes))
-                    }
-                }
-            }
-        }
+            options = LIMITS_IN_MINUTES,
+            current = settings.idleLimitMinutes,
+            label = { limitText(it) },
+            cancelLabel = stringResource(R.string.cancel),
+            onChoose = onLimit,
+            onClose = { dialog = null },
+        )
 
         SettingsDialog.LOGOUT -> TerminalDialog(
             title = stringResource(R.string.sign_out),
@@ -157,7 +190,7 @@ fun SettingsScreen(
                     color = Palette.Error,
                 )
             },
-        ) { Text(stringResource(R.string.sign_out_detail)) }
+        ) { Paragraph(stringResource(R.string.sign_out_detail)) }
 
         null -> Unit
     }
@@ -234,7 +267,7 @@ private fun Toggle(@StringRes title: Int, checked: Boolean, onChange: (Boolean) 
 }
 
 @Composable
-private fun Note(text: String) = Text(
+private fun Note(text: String) = Paragraph(
     text,
     style = MaterialTheme.typography.bodySmall,
     color = Palette.TextMuted,

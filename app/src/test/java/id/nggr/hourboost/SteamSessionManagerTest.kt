@@ -552,6 +552,19 @@ class SteamSessionManagerTest {
         assertFalse(rig.state.libraryLoading)
     }
 
+    @Test fun `missing license data keeps what was known`() = runTest {
+        val rig = Rig(this)
+        rig.libraries.stored = LibraryCodec.Snapshot(
+            76561190000000001L, 1L, listOf(Game(570, "Dota 2", 5, addedAt = 77, free = true)),
+        )
+        rig.start()
+        rig.comeOnline()
+        val dota = rig.manager.library.value.single { it.appId == 570 }
+        assertEquals(90, dota.playtimeMinutes)
+        assertEquals(77L, dota.addedAt)
+        assertEquals(true, dota.free)
+    }
+
     @Test fun `fresh cache avoids a request`() = runTest {
         val rig = Rig(this)
         rig.libraries.stored =

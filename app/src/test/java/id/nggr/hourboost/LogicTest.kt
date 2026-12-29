@@ -7,9 +7,12 @@ import id.nggr.hourboost.steam.authentication.RefreshToken
 import id.nggr.hourboost.steam.connection.ReconnectPolicy
 import id.nggr.hourboost.steam.idle.IdleLimits
 import id.nggr.hourboost.steam.library.GameFilter
+import id.nggr.hourboost.steam.library.OwnedPackage
+import id.nggr.hourboost.steam.library.Ownership
 import id.nggr.hourboost.util.DiagnosticLog
 import id.nggr.hourboost.util.Durations
 import id.nggr.hourboost.util.Redactor
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,7 +29,7 @@ class LogicTest {
     )
 
     @Test fun `default view hides games without playtime`() {
-        assertEquals(listOf(570, 10, 400), GameFilter.playedOnly(games).map { it.appId })
+        assertEquals(listOf(570, 10, 400), GameFilter.visible(games, SortOrder.PLAYTIME).map { it.appId })
     }
 
     @Test fun `search matches titles and App IDs`() {
@@ -39,6 +42,27 @@ class LogicTest {
         assertEquals(listOf(5701, 10, 570, 400), GameFilter.apply(games, "", SortOrder.TITLE).map { it.appId })
         assertEquals(listOf(570, 10, 400, 5701), GameFilter.apply(games, "", SortOrder.PLAYTIME).map { it.appId })
         assertEquals(listOf(570, 400, 10, 5701), GameFilter.apply(games, "", SortOrder.RECENTLY_PLAYED).map { it.appId })
+    }
+
+    @Test fun `ownership orders list the right games first and include unplayed ones`() {
+        val owned = Ownership.apply(
+            games,
+            listOf(
+                OwnedPackage(addedAt = 100, free = false, appIds = listOf(10, 400)),
+                OwnedPackage(addedAt = 300, free = true, appIds = listOf(400)),
+                OwnedPackage(addedAt = 200, free = true, appIds = listOf(5701, 12345)),
+            ),
+        ).associateBy { it.appId }
+        assertEquals("Played without a license", true, owned.getValue(570).free)
+        assertEquals("One paid package is enough", false, owned.getValue(400).free)
+        assertEquals("The first license counts", 100L, owned.getValue(400).addedAt)
+
+        val list = owned.values.toList()
+        fun ids(order: SortOrder) = GameFilter.apply(GameFilter.visible(list, order), "", order).map { it.appId }
+        assertEquals(listOf(5701, 10, 400, 570), ids(SortOrder.RECENTLY_ADDED))
+        assertEquals(listOf(570, 5701, 10, 400), ids(SortOrder.FREE))
+        assertEquals(listOf(10, 400, 570, 5701), ids(SortOrder.PAID))
+        assertEquals(listOf(570, 400, 10), ids(SortOrder.RECENTLY_PLAYED))
     }
 
     @Test fun `manual App IDs never duplicate library games`() {
@@ -69,18 +93,20 @@ class LogicTest {
     }
 
     @Test fun `library survives being stored`() {
-        val tricky = games + Game(7, "Tab\there\nand \"quotes\" 日本語", 1, 2)
+        val tricky = games.map { it.copy(addedAt = 9, free = it.appId == 570) } +
+            Game(7, "Tab\there\nand \"quotes\" 日本語", 1, 2)
         val copy = LibraryCodec.decode(LibraryCodec.encode(LibraryCodec.Snapshot(42, 99, tricky)))!!
         assertEquals(42L, copy.steamId)
         assertEquals(99L, copy.savedAt)
-        assertEquals(games, copy.games.dropLast(1))
+        assertEquals(tricky.dropLast(1), copy.games.dropLast(1))
+        assertNull(copy.games.last().free)
         assertEquals("Tab here and \"quotes\" 日本語", copy.games.last().title)
     }
 
     @Test fun `damaged library cache is tolerated`() {
         assertNull(LibraryCodec.decode(""))
         assertNull(LibraryCodec.decode("something else"))
-        assertEquals(1, LibraryCodec.decode("hourboost-library-1\t1\t2\n10\t5\t0\tGood\nbroken\nx\t1\t1\tBad")!!.games.size)
+        assertEquals(1, LibraryCodec.decode("hourboost-library-2\t1\t2\n10\t5\t0\t0\t\tGood\nbroken\nx\t1\t1\t0\t\tBad")!!.games.size)
     }
 
     @Test fun `backoff grows, stays within bounds and never overflows`() {
@@ -95,6 +121,8 @@ class LogicTest {
         assertEquals("00:00:00", Durations.clock(-5))
         assertEquals("01:01:01", Durations.clock(3_661_999))
         assertEquals("30:00:00", Durations.clock(30 * 3_600_000L))
+        assertEquals("2027-01-15", Durations.date(1_800_000_000, ZoneOffset.UTC))
+        assertEquals("-", Durations.date(0))
         assertEquals("45 min", Durations.playtime(45))
         assertEquals("1.5 h", Durations.playtime(90))
         assertEquals("1,234 h", Durations.playtime(1_234 * 60))

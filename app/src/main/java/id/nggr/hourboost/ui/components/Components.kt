@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,10 +29,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -77,15 +83,82 @@ fun Mark(text: String, on: Boolean) = Text(
     modifier = Modifier.clearAndSetSemantics {},
 )
 
-/** `key     value` */
+/** A line that fills the width: the key at the left edge, the value at the right one. */
 @Composable
-fun Field(key: String, value: String, color: Color = Palette.Text, keyWidth: Dp = 56.dp) {
-    Row(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(key, color = Palette.TextMuted, maxLines = 1, modifier = Modifier.width(keyWidth))
-        Text(value, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+fun Field(key: String, value: String, color: Color = Palette.Text) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(key, color = Palette.Accent, maxLines = 1)
+        Text(
+            value,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
+/** Running text with straight edges on both sides. Long words are hyphenated to keep gaps small. */
+@Composable
+fun Paragraph(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Palette.Text,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+) = Text(
+    text,
+    modifier.fillMaxWidth(),
+    color = color,
+    style = style.copy(
+        textAlign = TextAlign.Justify,
+        hyphens = Hyphens.Auto,
+        lineBreak = LineBreak.Paragraph,
+        localeList = LocaleList("en-US"),
+    ),
+)
+
+/** Lets the user pick one of several values. */
+@Composable
+fun <T> ChoiceDialog(
+    title: String,
+    options: List<T>,
+    current: T,
+    label: @Composable (T) -> String,
+    cancelLabel: String,
+    onChoose: (T) -> Unit,
+    onClose: () -> Unit,
+    color: @Composable (T) -> Color = { Palette.Text },
+) = TerminalDialog(
+    title = title,
+    onDismiss = onClose,
+    actions = { Command(cancelLabel, onClose) },
+) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        options.forEach { option ->
+            val chosen = option == current
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(chosen, role = Role.RadioButton) {
+                        onChoose(option)
+                        onClose()
+                    }
+                    .heightIn(min = LineHeight),
+            ) {
+                Mark(if (chosen) "(*)" else "( )", chosen)
+                Text(label(option), color = color(option))
+            }
+        }
+    }
+}
+
+@Composable
 fun statusColor(status: ConnectionStatus): Color = when (status) {
     ConnectionStatus.ONLINE -> Palette.Connected
     ConnectionStatus.OFFLINE, ConnectionStatus.SIGNED_OUT -> Palette.Error
