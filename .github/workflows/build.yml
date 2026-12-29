@@ -97,6 +97,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          disk-size: 3000M
           script: |
             ./gradlew connectedReleaseAndroidTest -PtestRelease --stacktrace
             mkdir -p shots && for n in 1-first-start 2-login 3-guard 4-home 5-idling 6-settings 7-licenses; do adb pull /data/local/tmp/hourboost-$n.png shots/; done
