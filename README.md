@@ -7,7 +7,7 @@ interface. It talks to Steam directly from the phone: no computer, server, root 
 
 [**Download the latest APK**](https://github.com/enggarhakim/hourboost/releases/latest) (Android 8.0 or later)
 
-![HourBoost screens: sign-in, game list, light theme and OLED theme](docs/screens.png)
+![HourBoost screens: sign-in, idling, light theme and settings](docs/screens.png)
 
 **Unofficial.** HourBoost is not affiliated with Valve. Raising playtime automatically may violate the
 Steam Subscriber Agreement and could lead to restrictions on your account. No tool can rule that out.
