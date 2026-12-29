@@ -15,7 +15,7 @@ On GitHub Actions, for every push:
   - The foreground service starts, and stops when it is not needed.
   - Every screen opens, with a library of 2,000 games.
 
-Size: about 4.7 MB for the release package and 22 MB for the debug package.
+Size: about 4.4 MB for the release package and 22 MB for the debug package.
 
 ## Not verified
 
