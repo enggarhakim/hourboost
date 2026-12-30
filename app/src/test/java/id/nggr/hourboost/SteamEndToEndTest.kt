@@ -47,9 +47,9 @@ class SteamEndToEndTest {
             setUiVisible(true)
         }
 
-        fun await(what: String, condition: (SteamState) -> Boolean): SteamState = runBlocking {
+        fun await(what: String, millis: Long = 8_000, condition: (SteamState) -> Boolean): SteamState = runBlocking {
             try {
-                withTimeout(8_000) { manager.state.first(condition) }
+                withTimeout(millis) { manager.state.first(condition) }
             } catch (e: TimeoutCancellationException) {
                 throw AssertionError("$what never happened. State: ${manager.state.value}\n${log.export()}")
             }
@@ -124,6 +124,17 @@ class SteamEndToEndTest {
             Phone(steam, StoredSession("tester", "refresh")).use { phone ->
                 phone.await("Library") { it.libraryUpdatedAt > 0 }
                 assertEquals(mapOf(730 to "Game 730"), runBlocking { phone.manager.titlesOf(listOf(730)) })
+            }
+        }
+    }
+
+    @Test fun `a lost answer is asked for again`() {
+        FakeSteam().use { steam ->
+            steam.lostOnce += "Player.GetOwnedGames#1"
+            Phone(steam, StoredSession("tester", "refresh")).use { phone ->
+                phone.await("Library", millis = 25_000) { it.libraryUpdatedAt > 0 }
+                assertEquals(null, phone.manager.state.value.notice)
+                assertEquals("The connection was fine", 1, steam.connections.size)
             }
         }
     }

@@ -25,7 +25,7 @@ internal class PackageRequest {
         val missing = licenses.distinctBy { it.packageID }.filter { !known.containsKey(it.packageID) }
         for (batch in missing.chunked(BATCH_SIZE)) {
             val requests = batch.map { PICSRequest(it.packageID, it.accessToken) }
-            val answer = apps.picsGetProductInfo(emptyList(), requests).await()
+            val answer = client.ask { apps.picsGetProductInfo(emptyList(), requests).await() }
             for (page in answer.results) {
                 for ((id, info) in page.packages) known[id] = read(info)
             }

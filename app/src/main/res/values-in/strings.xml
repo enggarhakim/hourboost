@@ -163,6 +163,9 @@
     <string name="update_other_key">Paket ini ditandatangani dengan kunci lain, jadi Android tidak bisa memasangnya di atas versi ini. Unduh dari GitHub, copot HourBoost, lalu pasang yang baru.</string>
     <string name="changelog">riwayat perubahan</string>
     <string name="update_new_in">Baru di %1$s</string>
+    <string-array name="changes_2_2_0">
+        <item>Daftar dan judul game diminta ulang kalau jawaban Steam hilang di jalan, bukan langsung menampilkan galat.</item>
+    </string-array>
     <string-array name="changes_2_1_0">
         <item>Game yang ditambahkan lewat App ID tampil di urutan teratas, lengkap dengan judulnya.</item>
         <item>Satu tombol untuk memilih semua game atau membatalkannya.</item>

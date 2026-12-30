@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+- When Steam does not answer a request for the game list, license details or titles although the connection is fine,
+  the app asks once more. Before, the list stayed empty with an error.
+- The simulated Steam server of the tests answers with a short delay, like the real one. An instant answer could get
+  lost and made a test fail now and then.
+
 ## 2.1.0
 
 - Games added by App ID or Steam link are at the top of the list, with their real title instead of "App 570".

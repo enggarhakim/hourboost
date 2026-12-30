@@ -32,6 +32,8 @@ import java.io.ByteArrayOutputStream
 import java.security.KeyPairGenerator
 import java.security.interfaces.RSAPublicKey
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -65,6 +67,10 @@ class FakeSteam : AutoCloseable {
     @Volatile var logonResult = EResult.OK
     @Volatile var heartbeatSeconds = 9
     @Volatile var freeGamesAsked = false
+
+    /** Calls that get no answer the first time. */
+    val lostOnce = CopyOnWriteArrayList<String>()
+    private val network = Executors.newSingleThreadScheduledExecutor()
     val personaStates = CopyOnWriteArrayList<Int>()
 
     /** One friend and one group, which nearly every real account has. */
@@ -101,7 +107,10 @@ class FakeSteam : AutoCloseable {
     private fun directory() = "\"response\"\n{\n\"serverlist\"\n{\n\"0\"\n{\n\"endpoint\"\t\"$HOST:${server.port}\"\n" +
         "\"type\"\t\"websockets\"\n}\n}\n\"success\"\t\"1\"\n}\n"
 
-    override fun close() = server.close()
+    override fun close() {
+        network.shutdownNow()
+        server.close()
+    }
 
     private inner class Session : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) { connections += webSocket }
@@ -183,6 +192,7 @@ class FakeSteam : AutoCloseable {
 
     private fun onCall(socket: WebSocket, packet: PacketClientMsgProtobuf) {
         val name = header(packet).targetJobName
+        if (lostOnce.remove(name)) return
         val body: GeneratedMessage.Builder<*> = when (name) {
             "Authentication.GetPasswordRSAPublicKey#1" -> CAuthentication_GetPasswordRSAPublicKey_Response.newBuilder()
                 .setPublickeyMod((rsa.public as RSAPublicKey).modulus.toString(16))
@@ -210,7 +220,14 @@ class FakeSteam : AutoCloseable {
         socket.reply(answer)
     }
 
-    private fun WebSocket.reply(message: ClientMsgProtobuf<*>) { send(message.serialize().toByteString()) }
+    /**
+     * Answers after a short trip through the network, as the real Steam does. JavaSteam starts to
+     * expect an answer just after it sent the question, so an instant answer can get lost.
+     */
+    private fun WebSocket.reply(message: ClientMsgProtobuf<*>) {
+        val bytes = message.serialize().toByteString()
+        network.schedule({ send(bytes) }, 20, TimeUnit.MILLISECONDS)
+    }
 
     companion object {
         const val HOST = "cm.hourboost.test"

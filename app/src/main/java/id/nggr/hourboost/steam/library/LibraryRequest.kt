@@ -6,9 +6,6 @@ import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamcl
 import `in`.dragonbra.javasteam.rpc.service.Player
 import `in`.dragonbra.javasteam.steam.handlers.steamunifiedmessages.SteamUnifiedMessages
 import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 
 /**
  * Reads the account's games over the signed-in connection with Player.GetOwnedGames. That needs
@@ -28,13 +25,7 @@ internal class LibraryRequest(private val client: SteamClient) {
             .setIncludeFreeSub(true)
             .setSkipUnvettedApps(false)
             .build()
-        val response = try {
-            messages.createService(Player::class.java).getOwnedGames(request).await()
-        } catch (e: CancellationException) {
-            // The connection dropped. Only a cancelled caller may see this as a cancellation.
-            currentCoroutineContext().ensureActive()
-            throw IllegalStateException("Connection lost", e)
-        }
+        val response = client.ask { messages.createService(Player::class.java).getOwnedGames(request).await() }
         check(response.result == EResult.OK) { "GetOwnedGames returned ${response.result}" }
         // Steam also lists a few unnamed entries that nobody could recognize.
         return response.body.gamesList.filter { it.name.isNotBlank() || it.playtimeForever > 0 }.map { game ->
