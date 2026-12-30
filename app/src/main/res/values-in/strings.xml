@@ -5,7 +5,7 @@
     <string name="disclosure_accept">saya paham dan menerima risikonya</string>
     <string name="disclosure_leave">keluar</string>
     <string name="login_subtitle">Masuk ke Steam</string>
-    <string name="login_note">Aplikasi tidak resmi dan menyalahi aturan Steam.\nRisiko ditanggung sendiri.</string>
+    <string name="login_note">Aplikasi tidak resmi.\nRisiko ditanggung sendiri.</string>
     <string name="username">nama akun steam</string>
     <string name="password">kata sandi</string>
     <string name="show_password">lihat</string>
@@ -167,6 +167,7 @@
         <item>Halaman masuk lebih singkat dan rata tengah.</item>
         <item>Perubahan di setiap versi kini tercantum di sini, di menu versi.</item>
         <item>Catatan versi baru dari GitHub ditampilkan sebagai baris yang rapi.</item>
+        <item>Halaman tentang diperbarui.</item>
     </string-array>
     <string-array name="changes_2_0_0">
         <item>Diperbaiki: aplikasi tidak lagi berhenti di reconnecting setelah masuk, jadi game bisa dimuat.</item>
@@ -186,7 +187,7 @@
         <item>Versi pertama: masuk ke Steam dengan Steam Guard, idle hingga 32 game, batas waktu, dan hubungkan ulang otomatis.</item>
     </string-array>
     <string name="about">tentang dan sumber</string>
-    <string name="about_intro">HourBoost gratis dan bersumber terbuka dengan Lisensi MIT. Semua yang dipakai untuk membuatnya tercantum di sini. Ketuk namanya untuk membuka halamannya.</string>
+    <string name="about_intro">HourBoost %1$s menjalankan idle untuk game di akun Steam milikmu langsung dari ponsel, tanpa komputer atau server. Aplikasi ini gratis, bersumber terbuka dengan Lisensi MIT, dan tidak terafiliasi dengan Valve. Semua yang dipakai untuk membuatnya tercantum di sini. Ketuk namanya untuk membuka halamannya.</string>
     <string name="about_app">aplikasi</string>
     <string name="about_references">acuan</string>
     <string name="about_steam">koneksi steam</string>
@@ -196,6 +197,7 @@
     <string name="about_tools">alat untuk membangun dan menguji</string>
     <string name="license_texts">teks lisensi lengkap</string>
     <string name="diagnostics_note">Log diagnostik tidak memuat data akun maupun token.</string>
+    <string name="source_issues">Laporkan masalah atau beri saran</string>
     <string name="source_hourboost">Aplikasi ini</string>
     <string name="source_asf">Pedoman logika koneksi: kapan mencoba lagi, menunggu, atau berhenti, batas 32 game, dan konflik sesi. Tidak ada kode yang disalin</string>
     <string name="source_cardfarm">Contoh pemakaian JavaSteam di Android. Tidak ada kode yang disalin</string>

@@ -2,6 +2,7 @@
 
 ## 2.1.0
 
+- The about page says what the app does, shows its version and links to the page for reporting problems.
 - The sign-in screen is shorter and centered. The full warning is still shown before the first sign-in and in the
   settings.
 - The changes of every version are listed in the app, in English and Indonesian. Tap the version in the settings.

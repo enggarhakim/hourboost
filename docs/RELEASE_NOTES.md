@@ -1,10 +1,18 @@
-- The app now lists what changed in each version. Open settings and tap the version.
-- The sign-in screen is shorter and centered.
-- Notes of a new version are shown as tidy lines.
-- Everything from version 2.0.0 is included, such as the fix for the endless "reconnecting".
+**Unofficial app. Use it at your own risk.** Raising playtime automatically goes against Steam's rules, and Steam may restrict your account for it.
 
-Install: update inside version 2.0.0, or download HourBoost-v2.1.0.apk below. It installs over version 1.0.0 and 2.0.0 (Android 8.0 or later).
+**Install:** download `HourBoost-v2.1.0.apk` below and open it on your phone (Android 8.0 or later). It installs over version 1.0.0.
 
-Bahasa Indonesia: riwayat perubahan setiap versi kini ada di aplikasi. Buka pengaturan, lalu ketuk versi. Bisa dipasang langsung di atas versi 1.0.0 dan 2.0.0.
+**New since version 1.0.0**
 
-Please note: HourBoost is unofficial and not affiliated with Valve. Raising playtime automatically goes against the Steam Subscriber Agreement, and Steam may restrict your account for it. You use it at your own risk, and the maker is not responsible for any consequences.
+- Fixed: the app no longer stays on "reconnecting" after the sign-in, so your games load
+- Lists all your games, including free ones such as Dota 2 that you have not played yet
+- Shows you online and in game on Steam while idling, with a switch to stay hidden
+- "Start idle" is at the top, and a status light shows red, yellow or green
+- Tap the version to see what changed, update in the app or download from GitHub
+- English and Bahasa Indonesia, light, dark and OLED themes, and a shorter sign-in screen
+- Asks for notifications and unrestricted battery use, so that Android does not cut a session
+- New logo, Ubuntu font, and an about page with every source
+
+[Full changelog](https://github.com/enggarhakim/hourboost/blob/main/CHANGELOG.md)
+
+**Bahasa Indonesia:** aplikasi tidak lagi berhenti di "reconnecting", game gratis ikut tampil, status Steam terlihat sedang bermain, dan riwayat perubahan ada di menu versi. Aplikasi tidak resmi, risiko ditanggung sendiri.

@@ -8,7 +8,7 @@
     <string name="disclosure_leave">leave</string>
 
     <string name="login_subtitle">Steam sign-in</string>
-    <string name="login_note">Unofficial app that goes against Steam\'s rules.\nUse it at your own risk.</string>
+    <string name="login_note">Unofficial app.\nUse it at your own risk.</string>
     <string name="username">steam username</string>
     <string name="password">password</string>
     <string name="show_password">show</string>
@@ -190,6 +190,7 @@
         <item>Shorter, centered sign-in screen.</item>
         <item>What changed in each version is listed here, under the version number.</item>
         <item>The notes of a new version on GitHub are shown as tidy lines.</item>
+        <item>Updated about page.</item>
     </string-array>
     <string-array name="changes_2_0_0">
         <item>Fixed: the app no longer stays on reconnecting after the sign-in, so your games load.</item>
@@ -209,7 +210,7 @@
         <item>First version: Steam sign-in with Steam Guard, idling of up to 32 games, time limit and reconnection.</item>
     </string-array>
     <string name="about">about and sources</string>
-    <string name="about_intro">HourBoost is free and open source under the MIT License. Everything it is made with is listed here. Tap a name to open its page.</string>
+    <string name="about_intro">HourBoost %1$s idles the games of your own Steam account straight from your phone, without a computer or server. It is free, open source under the MIT License, and not affiliated with Valve. Everything it is made with is listed here. Tap a name to open its page.</string>
     <string name="about_app">app</string>
     <string name="about_references">references</string>
     <string name="about_steam">steam connection</string>
@@ -219,6 +220,7 @@
     <string name="about_tools">tools to build and test</string>
     <string name="license_texts">full license texts</string>
     <string name="diagnostics_note">Diagnostic logs leave out account details and tokens.</string>
+    <string name="source_issues">Report a problem or suggest something</string>
     <string name="source_hourboost">This app</string>
     <string name="source_asf">Guide for the connection logic: when to retry, wait or stop, the 32-game limit and session conflicts. No code copied</string>
     <string name="source_cardfarm">Example of using JavaSteam on Android. No code copied</string>

@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
 import id.nggr.hourboost.ui.components.Command
 import id.nggr.hourboost.ui.components.Gutter
@@ -27,7 +28,7 @@ fun AboutScreen(onBack: () -> Unit, onOpen: (url: String) -> Unit, onOpenLicense
     SubScreen(R.string.about, onBack) {
         LazyColumn {
             item {
-                Note(stringResource(R.string.about_intro))
+                Note(stringResource(R.string.about_intro, BuildConfig.VERSION_NAME))
                 Command(stringResource(R.string.license_texts), onOpenLicenses, Modifier.padding(horizontal = Gutter))
             }
             for (group in Sources.ALL) {
@@ -82,7 +83,10 @@ object Sources {
     val ALL = listOf(
         SourceGroup(
             R.string.about_app,
-            listOf(Source("HourBoost, Enggar Hakim", MIT, R.string.source_hourboost, "https://github.com/enggarhakim/hourboost")),
+            listOf(
+                Source("HourBoost, Enggar Hakim", MIT, R.string.source_hourboost, "https://github.com/enggarhakim/hourboost"),
+                Source("Issues", "GitHub", R.string.source_issues, "https://github.com/enggarhakim/hourboost/issues"),
+            ),
         ),
         SourceGroup(
             R.string.about_references,
