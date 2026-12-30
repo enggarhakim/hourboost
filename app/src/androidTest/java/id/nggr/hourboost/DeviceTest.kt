@@ -185,7 +185,7 @@ class DeviceTest {
         activity.show("05-idling") { Home(idling, model) }
         activity.show("06-settings") {
             val settings by sample.settings.settings.collectAsStateWithLifecycle()
-            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { "" }, {}, {})
+            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { "" }, {}, {})
         }
         activity.show("07-about") { AboutScreen({}, {}, {}) }
         activity.show("07-licenses") { LicensesScreen {} }

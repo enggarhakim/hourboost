@@ -55,17 +55,17 @@ fun paletteOf(mode: ThemeMode, accent: Accent): PaletteColors {
         isLight = light,
         background = when (mode) {
             ThemeMode.OLED -> Color.Black
-            ThemeMode.DARK -> Color(0xFF0F141B)
+            ThemeMode.DARK -> Color(0xFF1C2430)
             ThemeMode.LIGHT -> Color(0xFFF8FAFC)
         },
         surface = when (mode) {
-            ThemeMode.OLED -> Color(0xFF0D1117)
-            ThemeMode.DARK -> Color(0xFF19212B)
+            ThemeMode.OLED -> Color(0xFF0B0B0B)
+            ThemeMode.DARK -> Color(0xFF283342)
             ThemeMode.LIGHT -> Color(0xFFE9EEF4)
         },
         elevated = when (mode) {
-            ThemeMode.OLED -> Color(0xFF1F2933)
-            ThemeMode.DARK -> Color(0xFF222D39)
+            ThemeMode.OLED -> Color(0xFF242424)
+            ThemeMode.DARK -> Color(0xFF3D4B5E)
             ThemeMode.LIGHT -> Color(0xFFCBD5E1)
         },
         accent = accentColor,

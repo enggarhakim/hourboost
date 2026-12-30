@@ -10,6 +10,8 @@ data class AppSettings(
     val sortOrder: SortOrder = SortOrder.PLAYTIME,
     val autoReconnect: Boolean = true,
     val restoreIdle: Boolean = true,
+    /** Appear online on Steam, so that friends see the games being played. */
+    val showOnSteam: Boolean = true,
     /** 0 means no limit. */
     val idleLimitMinutes: Int = 0,
     val selectedAppIds: Set<Int> = emptySet(),

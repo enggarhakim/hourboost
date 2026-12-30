@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
                 onOpenUpdate = ::openUpdate,
                 onAutoReconnect = { save { setAutoReconnect(it) } },
                 onRestoreIdle = { save { setRestoreIdle(it) } },
+                onShowOnSteam = { save { setShowOnSteam(it) } },
                 onTheme = { save { setThemeMode(it) } },
                 onAccent = { save { setAccent(it) } },
                 onLanguage = { save { setLanguage(it) } },

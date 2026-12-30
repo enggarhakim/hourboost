@@ -16,6 +16,7 @@ import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclie
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesBase.CMsgMulti
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientGamesPlayed
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientLicenseList
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverFriends.CMsgClientChangeStatus
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverFriends.CMsgClientFriendsList
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver2.CMsgClientPlayingSessionState
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverAppinfo.CMsgClientPICSProductInfoResponse
@@ -63,6 +64,7 @@ class FakeSteam : AutoCloseable {
     @Volatile var logonResult = EResult.OK
     @Volatile var heartbeatSeconds = 9
     @Volatile var freeGamesAsked = false
+    val personaStates = CopyOnWriteArrayList<Int>()
 
     /** One friend and one group, which nearly every real account has. */
     @Volatile var friends = listOf(STEAM_ID + 1, 103582791429521412L)
@@ -112,6 +114,8 @@ class FakeSteam : AutoCloseable {
                     webSocket.reply(message(EMsg.ClientHeartBeat, CMsgClientHeartBeat.newBuilder()))
                 EMsg.ClientGamesPlayedWithDataBlob ->
                     played += read(packet, CMsgClientGamesPlayed::class.java).gamesPlayedList.map { it.gameId }
+                EMsg.ClientChangeStatus ->
+                    personaStates += read(packet, CMsgClientChangeStatus::class.java).personaState
                 EMsg.ServiceMethodCallFromClient, EMsg.ServiceMethodCallFromClientNonAuthed -> onCall(webSocket, packet)
                 EMsg.ClientPICSProductInfoRequest -> {
                     val answer = message(

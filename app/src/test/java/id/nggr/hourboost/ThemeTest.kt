@@ -26,6 +26,13 @@ class ThemeTest {
         }
     }
 
+    @Test fun `dark and OLED do not look alike`() {
+        val dark = paletteOf(ThemeMode.DARK, Accent.RED)
+        val oled = paletteOf(ThemeMode.OLED, Accent.RED)
+        assertTrue(contrast(dark.background, oled.background) >= 1.3f)
+        assertTrue(contrast(dark.surface, oled.surface) >= 1.3f)
+    }
+
     private fun contrast(a: Color, b: Color): Float {
         val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
         return (light + 0.05f) / (dark + 0.05f)

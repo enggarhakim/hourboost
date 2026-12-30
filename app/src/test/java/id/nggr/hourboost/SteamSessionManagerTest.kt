@@ -284,6 +284,21 @@ class SteamSessionManagerTest {
         assertEquals(emptyList<Int>(), rig.gateway.played.last())
     }
 
+    @Test fun `appearing online follows the setting`() = runTest {
+        val shown = Rig(this)
+        shown.start()
+        shown.comeOnline()
+        assertEquals(listOf(true), shown.gateway.online)
+        shown.settings.settings.value = AppSettings(showOnSteam = false)
+        runCurrent()
+        assertEquals("Hides at once", listOf(true, false), shown.gateway.online)
+
+        val hidden = Rig(this, settings = AppSettings(showOnSteam = false))
+        hidden.start()
+        hidden.comeOnline()
+        assertEquals("Says nothing, so Steam keeps the account offline", emptyList<Boolean>(), hidden.gateway.online)
+    }
+
     @Test fun `changing the limit applies to the running session`() = runTest {
         val rig = Rig(this)
         rig.start()

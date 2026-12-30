@@ -74,6 +74,7 @@ class SteamEndToEndTest {
                 phone.await("Idling") { it.idle.phase == IdlePhase.RUNNING }
                 Thread.sleep(500)
                 assertEquals(listOf(10L, 570L), steam.played.last())
+                assertEquals("Friends see the account online", listOf(1), steam.personaStates.toList())
                 assertEquals("One connection is enough", 1, steam.connections.size)
             }
         }

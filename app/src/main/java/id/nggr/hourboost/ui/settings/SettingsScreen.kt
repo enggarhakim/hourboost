@@ -73,6 +73,7 @@ fun SettingsScreen(
     onOpenUpdate: () -> Unit,
     onAutoReconnect: (Boolean) -> Unit,
     onRestoreIdle: (Boolean) -> Unit,
+    onShowOnSteam: (Boolean) -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onAccent: (Accent) -> Unit,
     onLanguage: (Language) -> Unit,
@@ -102,6 +103,8 @@ fun SettingsScreen(
             Item(stringResource(R.string.sign_out), onClick = { dialog = SettingsDialog.LOGOUT })
 
             Section(R.string.section_session)
+            Toggle(R.string.show_on_steam, settings.showOnSteam, onShowOnSteam)
+            Note(stringResource(R.string.show_on_steam_note))
             Toggle(R.string.auto_reconnect, settings.autoReconnect, onAutoReconnect)
             Toggle(R.string.restore_idle, settings.restoreIdle, onRestoreIdle)
             Item(stringResource(R.string.idle_limit), limitText(settings.idleLimitMinutes)) {

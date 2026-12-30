@@ -11,10 +11,12 @@ import id.nggr.hourboost.util.DiagnosticLog
 import `in`.dragonbra.javasteam.base.ClientMsgProtobuf
 import `in`.dragonbra.javasteam.enums.EMsg
 import `in`.dragonbra.javasteam.enums.EOSType
+import `in`.dragonbra.javasteam.enums.EPersonaState
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.IConnectionFactory
 import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientGamesPlayed
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverFriends.CMsgClientChangeStatus
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.callback.LicenseListCallback
 import `in`.dragonbra.javasteam.steam.handlers.steamauthticket.SteamAuthTicket
@@ -265,6 +267,17 @@ class JavaSteamGateway(
         for (appId in appIds) {
             message.body.addGamesPlayedBuilder().gameId = appId.toLong()
         }
+        send(current) { send(message) }
+    }
+
+    override fun setOnline(online: Boolean) {
+        val current = link ?: return
+        val message = ClientMsgProtobuf<CMsgClientChangeStatus.Builder>(
+            CMsgClientChangeStatus::class.java,
+            EMsg.ClientChangeStatus,
+        )
+        message.body.personaState = (if (online) EPersonaState.Online else EPersonaState.Offline).code()
+        message.body.personaSetByUser = true
         send(current) { send(message) }
     }
 

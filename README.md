@@ -18,6 +18,7 @@ HourBoost at your own risk, and its maker is not responsible for any consequence
 - Signs in with password and Steam Guard: email code, authenticator code or approval in the Steam app.
 - Lists your games with search and an offline cache. No artwork is loaded.
 - Sorts by recently played, recently added, free, paid, playtime or title.
+- Shows you online and in game on Steam while idling, or keeps you hidden if you prefer.
 - Light, dark and OLED themes with seven accent colors, in English and Indonesian.
 - Status light: red is not idling, yellow is connecting or waiting, green is idling.
 - Looks for updates on GitHub when you tap the version, and can install them.

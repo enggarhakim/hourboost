@@ -91,6 +91,8 @@
     <string name="sign_out_detail">Idle berhenti, lalu sesi, daftar game, dan pilihanmu dihapus dari ponsel ini.</string>
     <string name="section_session">sesi</string>
     <string name="auto_reconnect">hubungkan ulang otomatis</string>
+    <string name="show_on_steam">tampilkan sedang bermain di steam</string>
+    <string name="show_on_steam_note">Teman melihat kamu online dan sedang bermain. Jika dimatikan, kamu tampak offline dan jam main tetap bertambah. Steam hanya menampilkan satu game, dan pengaturan privasi profilmu tetap berlaku.</string>
     <string name="restore_idle">lanjutkan setelah ditutup android</string>
     <string name="idle_limit">berhenti otomatis setelah</string>
     <string name="no_limit">tanpa batas</string>

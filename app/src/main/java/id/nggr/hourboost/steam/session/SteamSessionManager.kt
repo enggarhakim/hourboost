@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -119,6 +120,11 @@ class SteamSessionManager(
             launch {
                 settings.settings.map { it.idleLimitMinutes }.distinctUntilChanged()
                     .collect { scheduleLimit() }
+            }
+            launch {
+                settings.settings.map { it.showOnSteam }.distinctUntilChanged().drop(1).collect { show ->
+                    if (_state.value.status == ConnectionStatus.ONLINE) gateway.setOnline(show)
+                }
             }
         }
     }
@@ -397,6 +403,8 @@ class SteamSessionManager(
         refusals = 0
         _state.update { it.copy(status = ConnectionStatus.ONLINE, problem = null) }
         log.add(TAG, "Signed in to Steam")
+        // Steam treats every new connection as offline until told otherwise.
+        if (prefs.showOnSteam) gateway.setOnline(true)
 
         stableJob = scope.launch {
             delay(STABLE_AFTER_MILLIS)

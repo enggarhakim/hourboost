@@ -74,6 +74,8 @@ class FakeGateway : SteamGateway {
         return games
     }
 
+    val online = mutableListOf<Boolean>()
+    override fun setOnline(online: Boolean) { this.online += online }
     override fun setGamesPlayed(appIds: List<Int>) { played += appIds }
     override suspend fun renewRefreshToken(refreshToken: String): String? = renewedToken
 }

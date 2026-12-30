@@ -72,6 +72,8 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     suspend fun setRestoreIdle(enabled: Boolean) = write { it[RESTORE] = enabled }
 
+    suspend fun setShowOnSteam(enabled: Boolean) = write { it[SHOW] = enabled }
+
     suspend fun setIdleLimit(minutes: Int) = write { it[LIMIT] = minutes.coerceAtLeast(0) }
 
     suspend fun setSelected(appIds: Set<Int>) = write { it[SELECTED] = appIds.joinToString(",") }
@@ -118,6 +120,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         sortOrder = SortOrder.entries.firstOrNull { it.name == values[SORT] } ?: SortOrder.PLAYTIME,
         autoReconnect = values[RECONNECT] ?: true,
         restoreIdle = values[RESTORE] ?: true,
+        showOnSteam = values[SHOW] ?: true,
         idleLimitMinutes = values[LIMIT] ?: 0,
         selectedAppIds = parseIds(values[SELECTED]).toSet(),
         manualAppIds = parseIds(values[MANUAL]).toSet(),
@@ -136,6 +139,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         val SORT = stringPreferencesKey("sort_order")
         val RECONNECT = booleanPreferencesKey("auto_reconnect")
         val RESTORE = booleanPreferencesKey("restore_idle")
+        val SHOW = booleanPreferencesKey("show_on_steam")
         val LIMIT = intPreferencesKey("idle_limit_minutes")
         val SELECTED = stringPreferencesKey("selected_app_ids")
         val MANUAL = stringPreferencesKey("manual_app_ids")

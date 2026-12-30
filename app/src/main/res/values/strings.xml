@@ -104,6 +104,8 @@
     <string name="sign_out_detail">Idling stops, and your session, game list and selection are deleted from this phone.</string>
     <string name="section_session">session</string>
     <string name="auto_reconnect">reconnect automatically</string>
+    <string name="show_on_steam">show me as playing on steam</string>
+    <string name="show_on_steam_note">Friends see you online and in game. When off, you appear offline and the hours still count. Steam shows one game at a time, and your profile\'s privacy settings still apply.</string>
     <string name="restore_idle">resume after android closes the app</string>
     <string name="idle_limit">stop automatically after</string>
     <string name="no_limit">no limit</string>

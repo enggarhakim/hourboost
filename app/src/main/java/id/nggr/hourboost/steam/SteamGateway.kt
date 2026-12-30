@@ -32,6 +32,9 @@ interface SteamGateway {
     /** Reports these games as being played. An empty list reports that nothing is. */
     fun setGamesPlayed(appIds: List<Int>)
 
+    /** Appears online to friends, or offline. Steam shows the game being played only while online. */
+    fun setOnline(online: Boolean)
+
     /** Asks Steam for a newer refresh token. Returns null when Steam keeps the current one. */
     suspend fun renewRefreshToken(refreshToken: String): String?
 }
