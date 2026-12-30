@@ -1,4 +1,5 @@
 - The app now lists what changed in each version. Open settings and tap the version.
+- The sign-in screen is shorter and centered.
 - Notes of a new version are shown as tidy lines.
 - Everything from version 2.0.0 is included, such as the fix for the endless "reconnecting".
 

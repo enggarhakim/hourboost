@@ -7,7 +7,8 @@
     <string name="disclosure_accept">i understand and accept the risk</string>
     <string name="disclosure_leave">leave</string>
 
-    <string name="login_subtitle">Sign in with your Steam account</string>
+    <string name="login_subtitle">Steam sign-in</string>
+    <string name="login_note">Unofficial app that goes against Steam\'s rules.\nUse it at your own risk.</string>
     <string name="username">steam username</string>
     <string name="password">password</string>
     <string name="show_password">show</string>
@@ -186,6 +187,7 @@
     <string name="changelog">what changed</string>
     <string name="update_new_in">New in %1$s</string>
     <string-array name="changes_2_1_0">
+        <item>Shorter, centered sign-in screen.</item>
         <item>What changed in each version is listed here, under the version number.</item>
         <item>The notes of a new version on GitHub are shown as tidy lines.</item>
     </string-array>

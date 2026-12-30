@@ -2,6 +2,8 @@
 
 ## 2.1.0
 
+- The sign-in screen is shorter and centered. The full warning is still shown before the first sign-in and in the
+  settings.
 - The changes of every version are listed in the app, in English and Indonesian. Tap the version in the settings.
 - The notes of a new version on GitHub are shown as tidy lines instead of raw Markdown.
 

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -58,7 +57,6 @@ import id.nggr.hourboost.ui.components.Gutter
 import id.nggr.hourboost.ui.components.Heading
 import id.nggr.hourboost.ui.components.LineHeight
 import id.nggr.hourboost.ui.components.Mark
-import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.Prompt
 import id.nggr.hourboost.ui.components.StatusLight
 import id.nggr.hourboost.ui.components.Warning
@@ -128,10 +126,12 @@ fun LoginScreen(
                 Command("v${BuildConfig.VERSION_NAME}", onOpenUpdate)
             }
         }
-        Paragraph(
-            stringResource(R.string.disclosure_body),
+        // The full text is accepted before this screen appears, and stays in the settings.
+        Text(
+            stringResource(R.string.login_note),
             style = MaterialTheme.typography.bodySmall,
             color = Palette.TextMuted,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -198,7 +198,6 @@ private fun Credentials(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .fillMaxWidth()
             .toggleable(rememberMe, enabled = !busy, role = Role.Checkbox) { rememberMe = it }
             .heightIn(min = LineHeight),
     ) {
@@ -222,7 +221,7 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
 
     Heading("# ${stringResource(R.string.guard_title)}")
     val hint = guard.emailHint
-    Paragraph(
+    Text(
         when {
             guard.codeType == GuardChallenge.CodeType.EMAIL && hint != null ->
                 stringResource(R.string.guard_email_at, hint)
@@ -232,6 +231,7 @@ private fun SteamGuard(guard: GuardChallenge, onSubmitCode: (String) -> Unit, on
             guard.canApproveInApp -> stringResource(R.string.guard_code_or_approve)
             else -> stringResource(R.string.guard_code)
         },
+        textAlign = TextAlign.Center,
     )
     if (guard.codeType != null) {
         Prompt(

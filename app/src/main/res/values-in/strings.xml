@@ -4,7 +4,8 @@
     <string name="disclosure_body">HourBoost adalah aplikasi tidak resmi. Aplikasi ini tidak dibuat, disetujui, atau didukung oleh Valve maupun Steam. Menambah jam bermain secara otomatis sebenarnya menyalahi aturan Steam (Steam Subscriber Agreement), dan Steam bisa membatasi atau memblokir akunmu karenanya. Tidak ada alat yang bisa menjamin sebaliknya. Risiko pemakaian HourBoost sepenuhnya kamu tanggung sendiri, dan pembuat aplikasi tidak bertanggung jawab atas akibat apa pun pada akunmu.</string>
     <string name="disclosure_accept">saya paham dan menerima risikonya</string>
     <string name="disclosure_leave">keluar</string>
-    <string name="login_subtitle">Masuk dengan akun Steam kamu</string>
+    <string name="login_subtitle">Masuk ke Steam</string>
+    <string name="login_note">Aplikasi tidak resmi dan menyalahi aturan Steam.\nRisiko ditanggung sendiri.</string>
     <string name="username">nama akun steam</string>
     <string name="password">kata sandi</string>
     <string name="show_password">lihat</string>
@@ -163,6 +164,7 @@
     <string name="changelog">riwayat perubahan</string>
     <string name="update_new_in">Baru di %1$s</string>
     <string-array name="changes_2_1_0">
+        <item>Halaman masuk lebih singkat dan rata tengah.</item>
         <item>Perubahan di setiap versi kini tercantum di sini, di menu versi.</item>
         <item>Catatan versi baru dari GitHub ditampilkan sebagai baris yang rapi.</item>
     </string-array>
