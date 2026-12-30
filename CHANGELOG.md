@@ -2,6 +2,8 @@
 
 ## 2.1.0
 
+- Games added by App ID or Steam link are at the top of the list, with their real title instead of "App 570".
+- "All" and "none" are now one button that says "select" or "unselect".
 - The about page says what the app does, shows its version and links to the page for reporting problems.
 - The sign-in screen is shorter and centered. The full warning is still shown before the first sign-in and in the
   settings.

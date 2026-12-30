@@ -29,6 +29,9 @@ interface SteamGateway {
 
     suspend fun fetchLibrary(): List<Game>
 
+    /** Titles by App ID. Games that Steam does not know are left out. */
+    suspend fun fetchTitles(appIds: Collection<Int>): Map<Int, String>
+
     /** Reports these games as being played. An empty list reports that nothing is. */
     fun setGamesPlayed(appIds: List<Int>)
 

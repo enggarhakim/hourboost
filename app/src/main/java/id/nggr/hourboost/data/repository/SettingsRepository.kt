@@ -80,6 +80,13 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     suspend fun setManual(appIds: Set<Int>) = write { it[MANUAL] = appIds.joinToString(",") }
 
+    suspend fun addManualTitles(titles: Map<Int, String>) = write { values ->
+        val merged = parseTitles(values[MANUAL_TITLES]) + titles.mapValues { (_, title) ->
+            title.map { if (it.isISOControl()) ' ' else it }.joinToString("")
+        }
+        values[MANUAL_TITLES] = merged.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+    }
+
     override suspend fun loadCheckpoint(): IdleCheckpoint? {
         val values = store.data.catch { emitAll(flowOf(emptyPreferences())) }.first()
         val appIds = parseIds(values[IDLE_GAMES])
@@ -101,6 +108,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         it.remove(IDLE_ELAPSED)
         it.remove(SELECTED)
         it.remove(MANUAL)
+        it.remove(MANUAL_TITLES)
     }
 
     private suspend fun write(change: (MutablePreferences) -> Unit) {
@@ -124,10 +132,15 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         idleLimitMinutes = values[LIMIT] ?: 0,
         selectedAppIds = parseIds(values[SELECTED]).toSet(),
         manualAppIds = parseIds(values[MANUAL]).toSet(),
+        manualTitles = parseTitles(values[MANUAL_TITLES]),
     )
 
     private fun parseIds(text: String?): List<Int> =
         text?.split(',')?.mapNotNull { it.toIntOrNull() }?.filter { it > 0 }.orEmpty()
+
+    private fun parseTitles(text: String?): Map<Int, String> = text?.lines().orEmpty().mapNotNull { line ->
+        line.substringBefore('\t').toIntOrNull()?.let { it to line.substringAfter('\t') }
+    }.toMap()
 
     private companion object {
         /** The number goes up with the text, so that everybody reads a new version once. */
@@ -143,6 +156,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         val LIMIT = intPreferencesKey("idle_limit_minutes")
         val SELECTED = stringPreferencesKey("selected_app_ids")
         val MANUAL = stringPreferencesKey("manual_app_ids")
+        val MANUAL_TITLES = stringPreferencesKey("manual_titles")
         val IDLE_GAMES = stringPreferencesKey("idle_app_ids")
         val IDLE_ELAPSED = longPreferencesKey("idle_elapsed_millis")
     }

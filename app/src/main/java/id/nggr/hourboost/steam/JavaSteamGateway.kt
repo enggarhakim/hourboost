@@ -7,6 +7,7 @@ import id.nggr.hourboost.steam.connection.SteamResults
 import id.nggr.hourboost.steam.library.LibraryRequest
 import id.nggr.hourboost.steam.library.Ownership
 import id.nggr.hourboost.steam.library.PackageRequest
+import id.nggr.hourboost.steam.library.fetchTitles
 import id.nggr.hourboost.util.DiagnosticLog
 import `in`.dragonbra.javasteam.base.ClientMsgProtobuf
 import `in`.dragonbra.javasteam.enums.EMsg
@@ -256,6 +257,9 @@ class JavaSteamGateway(
             games
         }
     }
+
+    override suspend fun fetchTitles(appIds: Collection<Int>): Map<Int, String> =
+        link?.client?.fetchTitles(appIds).orEmpty()
 
     override fun setGamesPlayed(appIds: List<Int>) {
         val current = link ?: return

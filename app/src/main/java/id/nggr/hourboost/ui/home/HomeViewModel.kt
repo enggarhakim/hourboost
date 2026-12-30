@@ -9,6 +9,7 @@ import id.nggr.hourboost.data.model.Game
 import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.steam.idle.IdleLimits
 import id.nggr.hourboost.steam.library.GameFilter
+import id.nggr.hourboost.steam.session.ConnectionStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -49,16 +50,24 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     /** The visible games, or null until the first result is there. */
     val games: StateFlow<List<Game>?> = combine(
         graph.session.library,
-        graph.settings.settings.map { it.manualAppIds }.distinctUntilChanged(),
+        graph.settings.settings.map { it.manualAppIds to it.manualTitles }.distinctUntilChanged(),
         _query.debounce { if (it.isEmpty()) 0L else SEARCH_DELAY_MILLIS },
         sortOrder,
     ) { library, manual, query, order ->
-        GameFilter.apply(GameFilter.withManual(library, manual), query, order)
+        GameFilter.apply(GameFilter.withManual(library, manual.first, manual.second), query, order)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
+        viewModelScope.launch {
+            combine(graph.session.state, graph.session.library, graph.settings.settings) { state, library, settings ->
+                val untitled = settings.manualAppIds - settings.manualTitles.keys - library.map { it.appId }.toSet()
+                if (state.status == ConnectionStatus.ONLINE) untitled else emptySet()
+            }.distinctUntilChanged().filter { it.isNotEmpty() }.collect { untitled ->
+                graph.settings.addManualTitles(graph.session.titlesOf(untitled))
+            }
+        }
         viewModelScope.launch {
             _selected.value = graph.settings.awaitLoaded().selectedAppIds
             launch {
@@ -111,6 +120,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             graph.settings.setManual(manual + appId)
         }
         if (appId !in _selected.value) toggle(appId)
+        // A search would hide the new game.
+        _query.value = ""
         return true
     }
 

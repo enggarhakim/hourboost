@@ -6,6 +6,7 @@
 
 - Fixed: the app no longer stays on "reconnecting" after the sign-in, so your games load
 - Lists all your games, including free ones such as Dota 2 that you have not played yet
+- Games you add by App ID or Steam link are at the top of the list, with their title
 - Shows you online and in game on Steam while idling, with a switch to stay hidden
 - "Start idle" is at the top, and a status light shows red, yellow or green
 - Tap the version to see what changed, update in the app or download from GitHub

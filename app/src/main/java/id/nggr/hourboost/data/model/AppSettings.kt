@@ -16,4 +16,6 @@ data class AppSettings(
     val idleLimitMinutes: Int = 0,
     val selectedAppIds: Set<Int> = emptySet(),
     val manualAppIds: Set<Int> = emptySet(),
+    /** Titles of the games in [manualAppIds], as far as Steam has told them. */
+    val manualTitles: Map<Int, String> = emptyMap(),
 )

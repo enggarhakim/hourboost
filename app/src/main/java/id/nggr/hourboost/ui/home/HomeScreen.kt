@@ -22,6 +22,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,6 +110,14 @@ fun HomeScreen(
         }
     }
 
+    // A game that was just added is at the top.
+    val added = games?.count { it.addedManually } ?: 0
+    var shownAdded by remember { mutableIntStateOf(added) }
+    LaunchedEffect(added) {
+        if (added > shownAdded) listState.scrollToItem(0)
+        shownAdded = added
+    }
+
     LaunchedEffect(model) {
         model.messages.collectLatest {
             message = resources.getString(it, IdleLimits.MAX_SIMULTANEOUS_GAMES)
@@ -168,8 +177,11 @@ fun HomeScreen(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Command(stringResource(R.string.select_all), model::selectAllVisible)
-                Command(stringResource(R.string.clear), model::clearSelection, enabled = selected.isNotEmpty())
+                if (selected.isEmpty()) {
+                    Command(stringResource(R.string.select_all), model::selectAllVisible, enabled = !games.isNullOrEmpty())
+                } else {
+                    Command(stringResource(R.string.unselect_all), model::clearSelection)
+                }
                 Command(stringResource(R.string.sort), { sorting = true })
                 Command(stringResource(R.string.add), { adding = true })
                 Command(
@@ -321,11 +333,10 @@ private fun GameRow(
             modifier = Modifier.weight(1f),
         )
         if (idling) Mark("*", on = true)
-        if (game.addedManually) {
-            Command(stringResource(R.string.remove_game), onRemove)
-        } else {
+        if (!game.addedManually || game.playtimeMinutes > 0) {
             Text(detailOf(game, order), color = Palette.TextMuted, maxLines = 1)
         }
+        if (game.addedManually) Command(stringResource(R.string.remove_game), onRemove)
     }
 }
 

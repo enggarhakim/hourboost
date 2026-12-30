@@ -119,6 +119,15 @@ class SteamEndToEndTest {
         }
     }
 
+    @Test fun `the title of a game outside the library is found`() {
+        FakeSteam().use { steam ->
+            Phone(steam, StoredSession("tester", "refresh")).use { phone ->
+                phone.await("Library") { it.libraryUpdatedAt > 0 }
+                assertEquals(mapOf(730 to "Game 730"), runBlocking { phone.manager.titlesOf(listOf(730)) })
+            }
+        }
+    }
+
     @Test fun `stored session logs on again`() {
         FakeSteam().use { steam ->
             Phone(steam, StoredSession("tester", "refresh")).use { phone ->

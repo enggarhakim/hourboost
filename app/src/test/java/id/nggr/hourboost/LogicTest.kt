@@ -83,6 +83,14 @@ class LogicTest {
         val merged = GameFilter.withManual(games, setOf(570, 999))
         assertEquals(1, merged.count { it.appId == 570 })
         assertTrue(merged.single { it.appId == 999 }.addedManually)
+        assertEquals("Unlisted", GameFilter.withManual(games, setOf(999), mapOf(999 to "Unlisted")).last().title)
+    }
+
+    @Test fun `games added by hand are on top in every order`() {
+        val merged = GameFilter.withManual(games, setOf(5701, 999))
+        for (order in SortOrder.entries) {
+            assertEquals(order.name, setOf(5701, 999), GameFilter.apply(merged, "", order).take(2).map { it.appId }.toSet())
+        }
     }
 
     @Test fun `App ID input is validated`() {

@@ -53,8 +53,8 @@
     <string name="reconnect_now">hubungkan</string>
     <string name="search_hint">judul atau app id</string>
     <string name="clear_search">hapus</string>
-    <string name="select_all">semua</string>
-    <string name="clear">kosong</string>
+    <string name="select_all">pilih</string>
+    <string name="unselect_all">batal pilih</string>
     <string name="refresh">muat ulang</string>
     <string name="sort_title">judul</string>
     <string name="sort_playtime">jam main</string>
@@ -164,6 +164,8 @@
     <string name="changelog">riwayat perubahan</string>
     <string name="update_new_in">Baru di %1$s</string>
     <string-array name="changes_2_1_0">
+        <item>Game yang ditambahkan lewat App ID tampil di urutan teratas, lengkap dengan judulnya.</item>
+        <item>Satu tombol untuk memilih semua game atau membatalkannya.</item>
         <item>Halaman masuk lebih singkat dan rata tengah.</item>
         <item>Perubahan di setiap versi kini tercantum di sini, di menu versi.</item>
         <item>Catatan versi baru dari GitHub ditampilkan sebagai baris yang rapi.</item>

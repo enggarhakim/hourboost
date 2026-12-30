@@ -25,7 +25,7 @@ HourBoost at your own risk, and its maker is not responsible for any consequence
 - Tap the version to see what changed in each version, look for an update on GitHub and install it.
 - Idles up to 32 games at once, which is Steam's limit, with a local session timer.
 - Keeps going with the screen off, reconnects by itself, and pauses while you play on another device.
-- Optional time limit, games added by App ID or Steam link, and a redacted diagnostic log.
+- Optional time limit, games added by App ID or Steam link (shown at the top of the list), and a redacted diagnostic log.
 
 ## Getting started
 

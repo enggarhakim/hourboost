@@ -19,6 +19,7 @@ import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverFriends.CMsgClientChangeStatus
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverFriends.CMsgClientFriendsList
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver2.CMsgClientPlayingSessionState
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverAppinfo.CMsgClientPICSProductInfoRequest
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverAppinfo.CMsgClientPICSProductInfoResponse
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverLogin.CMsgClientAccountInfo
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverLogin.CMsgClientHeartBeat
@@ -120,7 +121,12 @@ class FakeSteam : AutoCloseable {
                 EMsg.ClientPICSProductInfoRequest -> {
                     val answer = message(
                         EMsg.ClientPICSProductInfoResponse,
-                        CMsgClientPICSProductInfoResponse.newBuilder().setMetaDataOnly(false).setResponsePending(false),
+                        CMsgClientPICSProductInfoResponse.newBuilder().setMetaDataOnly(false).setResponsePending(false).apply {
+                            for (app in read(packet, CMsgClientPICSProductInfoRequest::class.java).appsList) {
+                                val info = "\"appinfo\"\n{\n\"common\"\n{\n\"name\"\t\"Game ${app.appid}\"\n}\n}\n\u0000"
+                                addAppsBuilder().setAppid(app.appid).setBuffer(ByteString.copyFromUtf8(info))
+                            }
+                        },
                     )
                     answer.header.proto.jobidTarget = header(packet).jobidSource
                     webSocket.reply(answer)

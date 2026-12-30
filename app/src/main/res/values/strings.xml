@@ -62,8 +62,8 @@
 
     <string name="search_hint">title or app id</string>
     <string name="clear_search">clear</string>
-    <string name="select_all">all</string>
-    <string name="clear">none</string>
+    <string name="select_all">select</string>
+    <string name="unselect_all">unselect</string>
     <string name="refresh">refresh</string>
     <string name="sort_title">title</string>
     <string name="sort_playtime">playtime</string>
@@ -187,6 +187,8 @@
     <string name="changelog">what changed</string>
     <string name="update_new_in">New in %1$s</string>
     <string-array name="changes_2_1_0">
+        <item>Games you add by App ID are at the top of the list, with their real title.</item>
+        <item>One button selects all games or unselects them.</item>
         <item>Shorter, centered sign-in screen.</item>
         <item>What changed in each version is listed here, under the version number.</item>
         <item>The notes of a new version on GitHub are shown as tidy lines.</item>

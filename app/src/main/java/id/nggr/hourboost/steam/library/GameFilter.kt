@@ -5,14 +5,17 @@ import id.nggr.hourboost.data.model.SortOrder
 
 object GameFilter {
 
-    /** Adds manually entered App IDs that Steam did not list, without duplicating those it did. */
-    fun withManual(games: List<Game>, manualAppIds: Set<Int>): List<Game> {
+    /**
+     * Marks the games the user added by hand, and adds those that Steam did not list. A title that
+     * is not known yet shows the App ID.
+     */
+    fun withManual(games: List<Game>, manualAppIds: Set<Int>, titles: Map<Int, String> = emptyMap()): List<Game> {
         if (manualAppIds.isEmpty()) return games
         val known = games.mapTo(HashSet(games.size)) { it.appId }
         val extra = manualAppIds.filter { it !in known }.map {
-            Game(appId = it, title = "App $it", playtimeMinutes = 0, addedManually = true)
+            Game(appId = it, title = titles[it] ?: "App $it", playtimeMinutes = 0, addedManually = true)
         }
-        return games + extra
+        return games.map { if (it.appId in manualAppIds) it.copy(addedManually = true) else it } + extra
     }
 
     /** Matches the title anywhere, the App ID from its first digit, or the address of a game's page. */
@@ -27,16 +30,16 @@ object GameFilter {
         }
         val byTitle = compareBy<Game, String>(String.CASE_INSENSITIVE_ORDER) { it.title }.thenBy { it.appId }
         val byPlaytime = compareByDescending<Game> { it.playtimeMinutes }.then(byTitle)
-        return matching.sortedWith(
-            when (order) {
-                SortOrder.RECENTLY_PLAYED -> compareByDescending<Game> { it.lastPlayedAt }.then(byTitle)
-                SortOrder.RECENTLY_ADDED -> compareByDescending<Game> { it.addedAt }.then(byTitle)
-                SortOrder.FREE -> compareByDescending<Game> { it.free == true }.then(byPlaytime)
-                SortOrder.PAID -> compareByDescending<Game> { it.free == false }.then(byPlaytime)
-                SortOrder.PLAYTIME -> byPlaytime
-                SortOrder.TITLE -> byTitle
-            },
-        )
+        val inOrder = when (order) {
+            SortOrder.RECENTLY_PLAYED -> compareByDescending<Game> { it.lastPlayedAt }.then(byTitle)
+            SortOrder.RECENTLY_ADDED -> compareByDescending<Game> { it.addedAt }.then(byTitle)
+            SortOrder.FREE -> compareByDescending<Game> { it.free == true }.then(byPlaytime)
+            SortOrder.PAID -> compareByDescending<Game> { it.free == false }.then(byPlaytime)
+            SortOrder.PLAYTIME -> byPlaytime
+            SortOrder.TITLE -> byTitle
+        }
+        // Games added by hand come first, so that they never get lost in a long list.
+        return matching.sortedWith(compareByDescending<Game> { it.addedManually }.then(inOrder))
     }
 
     /** Accepts a plain App ID or the address of a page in the store or the community. Returns null when there is no valid ID. */

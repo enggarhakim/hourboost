@@ -25,7 +25,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -201,6 +203,15 @@ class SteamSessionManager(
     }
 
     fun refreshLibrary() = command { loadLibrary() }
+
+    /** Titles of games that are not in the library. Empty when Steam cannot be asked right now. */
+    suspend fun titlesOf(appIds: Collection<Int>): Map<Int, String> = try {
+        gateway.fetchTitles(appIds)
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        log.add(TAG, "Titles could not be loaded: ${e.javaClass.simpleName}")
+        emptyMap()
+    }
 
     /** Connects now instead of waiting for the next automatic attempt. */
     fun reconnectNow() = command {
