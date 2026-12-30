@@ -13,6 +13,15 @@ data class Release(
 ) {
     data class Apk(val name: String, val url: String, val size: Long, val sha256: String?)
 
+    /** The notes as plain lines, because the app does not draw Markdown. */
+    fun readableNotes(): List<String> = notes.lines()
+        .map { line ->
+            line.trim().trimStart('#').removePrefix("- ").removePrefix("* ")
+                .replace(Regex("\\[([^]]*)]\\([^)]*\\)"), "$1")
+                .replace("**", "").replace("`", "").trim()
+        }
+        .filter { line -> line.any { it != '-' } }
+
     companion object {
         const val PROJECT = "https://github.com/enggarhakim/hourboost"
 

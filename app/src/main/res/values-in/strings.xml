@@ -160,6 +160,29 @@
     <string name="update_rate_limited">GitHub sedang membatasi pengecekan dari jaringan ini. Coba lagi satu jam lagi, atau buka GitHub.</string>
     <string name="update_damaged">Unduhan tidak lengkap atau berubah, jadi berkasnya dihapus.</string>
     <string name="update_other_key">Paket ini ditandatangani dengan kunci lain, jadi Android tidak bisa memasangnya di atas versi ini. Unduh dari GitHub, copot HourBoost, lalu pasang yang baru.</string>
+    <string name="changelog">riwayat perubahan</string>
+    <string name="update_new_in">Baru di %1$s</string>
+    <string-array name="changes_2_1_0">
+        <item>Perubahan di setiap versi kini tercantum di sini, di menu versi.</item>
+        <item>Catatan versi baru dari GitHub ditampilkan sebagai baris yang rapi.</item>
+    </string-array>
+    <string-array name="changes_2_0_0">
+        <item>Diperbaiki: aplikasi tidak lagi berhenti di reconnecting setelah masuk, jadi game bisa dimuat.</item>
+        <item>Game gratis seperti Dota 2 muncul walaupun belum pernah dimainkan.</item>
+        <item>Steam menampilkan kamu online dan sedang bermain selama idle. Bisa dimatikan di pengaturan.</item>
+        <item>Game terpilih dan tombol mulai idle ada di bagian atas layar.</item>
+        <item>Lampu indikator: merah tidak idle, kuning menghubungkan, hijau sedang idle.</item>
+        <item>Ketuk versi untuk memperbarui lewat aplikasi atau mengunduh dari GitHub.</item>
+        <item>Bahasa Indonesia dan Inggris.</item>
+        <item>Tema, warna aksen, dan bahasa bisa diatur sebelum masuk.</item>
+        <item>Tema gelap dan OLED kini jelas berbeda.</item>
+        <item>Izin notifikasi dan baterai menjaga sesi agar tidak terputus.</item>
+        <item>Halaman tentang dengan semua sumber yang dipakai aplikasi.</item>
+        <item>Logo baru, font Ubuntu, dan peringatan sebelum masuk pertama kali.</item>
+    </string-array>
+    <string-array name="changes_1_0_0">
+        <item>Versi pertama: masuk ke Steam dengan Steam Guard, idle hingga 32 game, batas waktu, dan hubungkan ulang otomatis.</item>
+    </string-array>
     <string name="about">tentang dan sumber</string>
     <string name="about_intro">HourBoost gratis dan bersumber terbuka dengan Lisensi MIT. Semua yang dipakai untuk membuatnya tercantum di sini. Ketuk namanya untuk membuka halamannya.</string>
     <string name="about_app">aplikasi</string>

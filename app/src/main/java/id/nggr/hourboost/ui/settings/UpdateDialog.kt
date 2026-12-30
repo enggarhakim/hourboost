@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,13 +15,14 @@ import androidx.compose.ui.unit.dp
 import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
 import id.nggr.hourboost.ui.components.Command
+import id.nggr.hourboost.ui.components.Rule
 import id.nggr.hourboost.ui.components.TerminalDialog
 import id.nggr.hourboost.ui.theme.Palette
 import id.nggr.hourboost.update.Release
 import id.nggr.hourboost.update.UpdateError
 import id.nggr.hourboost.update.UpdateState
 
-/** The newest version on GitHub, with both ways to get it. */
+/** The newest version on GitHub with both ways to get it, and what changed in each version. */
 @Composable
 fun UpdateDialog(
     state: UpdateState,
@@ -74,8 +74,11 @@ fun UpdateDialog(
                 { onOpenPage(release?.pageUrl ?: "${Release.PROJECT}/releases/latest") },
             )
             if (state is UpdateState.Available && release != null && release.notes.isNotEmpty()) {
-                Text(release.notes, style = MaterialTheme.typography.bodySmall, color = Palette.TextMuted)
+                Changes(stringResource(R.string.update_new_in, release.version), release.readableNotes())
             }
+            Rule()
+            Text(stringResource(R.string.changelog))
+            InstalledChanges()
         }
     }
 }

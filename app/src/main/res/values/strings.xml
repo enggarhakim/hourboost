@@ -183,6 +183,29 @@
     <string name="update_rate_limited">GitHub allows no more checks from this network right now. Try again in an hour, or open GitHub.</string>
     <string name="update_damaged">The download is incomplete or was changed, so it was deleted.</string>
     <string name="update_other_key">This package is signed with a different key, so Android cannot install it over this version. Download it from GitHub, uninstall HourBoost, then install the new one.</string>
+    <string name="changelog">what changed</string>
+    <string name="update_new_in">New in %1$s</string>
+    <string-array name="changes_2_1_0">
+        <item>What changed in each version is listed here, under the version number.</item>
+        <item>The notes of a new version on GitHub are shown as tidy lines.</item>
+    </string-array>
+    <string-array name="changes_2_0_0">
+        <item>Fixed: the app no longer stays on reconnecting after the sign-in, so your games load.</item>
+        <item>Free games such as Dota 2 are listed even if you never played them.</item>
+        <item>Steam shows you online and in game while idling. You can turn this off in the settings.</item>
+        <item>Selected games and start idle are at the top of the screen.</item>
+        <item>Status light: red is not idling, yellow is connecting, green is idling.</item>
+        <item>Tap the version to update in the app or download from GitHub.</item>
+        <item>English and Bahasa Indonesia.</item>
+        <item>Theme, accent color and language can be changed before the sign-in.</item>
+        <item>Dark and OLED themes are clearly different.</item>
+        <item>Notification and battery permissions keep a session from being cut off.</item>
+        <item>About page with every source the app uses.</item>
+        <item>New logo, Ubuntu font, and a warning before the first sign-in.</item>
+    </string-array>
+    <string-array name="changes_1_0_0">
+        <item>First version: Steam sign-in with Steam Guard, idling of up to 32 games, time limit and reconnection.</item>
+    </string-array>
     <string name="about">about and sources</string>
     <string name="about_intro">HourBoost is free and open source under the MIT License. Everything it is made with is listed here. Tap a name to open its page.</string>
     <string name="about_app">app</string>

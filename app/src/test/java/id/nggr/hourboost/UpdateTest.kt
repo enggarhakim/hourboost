@@ -1,5 +1,6 @@
 package id.nggr.hourboost
 
+import id.nggr.hourboost.ui.settings.CHANGELOG
 import id.nggr.hourboost.update.Release
 import id.nggr.hourboost.update.UpdateError
 import id.nggr.hourboost.update.UpdateState
@@ -64,6 +65,19 @@ class UpdateTest {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun serveApk() = server.enqueue(MockResponse.Builder().body(Buffer().write(content)).build())
+
+    @Test fun `the changelog starts with this version`() {
+        assertEquals(BuildConfig.VERSION_NAME, CHANGELOG.first().version)
+        assertTrue(CHANGELOG.zipWithNext().all { (newer, older) -> Release.isNewer(newer.version, older.version) })
+    }
+
+    @Test fun `release notes are shown without Markdown`() {
+        val notes = "**New**\n\n- Tap `version`\n---\n## More\nThe [changelog](https://example.com/a) has it"
+        assertEquals(
+            listOf("New", "Tap version", "More", "The changelog has it"),
+            Release("1", notes, "", null).readableNotes(),
+        )
+    }
 
     @Test fun `versions are compared as numbers`() {
         assertTrue(Release.isNewer("2.0.0", "1.0.0"))

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+
+- The changes of every version are listed in the app, in English and Indonesian. Tap the version in the settings.
+- The notes of a new version on GitHub are shown as tidy lines instead of raw Markdown.
+
 ## 2.0.0
 
 ### Fixed
