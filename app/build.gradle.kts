@@ -1,4 +1,6 @@
 import java.util.Properties
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -26,8 +28,8 @@ android {
         applicationId = "id.nggr.hourboost"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -67,8 +69,11 @@ android {
         buildConfig = true
     }
 
+    // The language is chosen in the app, so every package has to contain all of them.
+    bundle { language { enableSplit = false } }
+
     androidResources {
-        localeFilters += "en"
+        localeFilters += listOf("en", "in") // "in" is Android's name for Indonesian.
     }
 
     packaging {
@@ -121,6 +126,45 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
+    testImplementation(libs.json)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+}
+
+/** Fails when a library is in the app but not named on the About screen and in the notices. */
+tasks.register("checkSources") {
+    val names = mapOf(
+        "androidx." to "AndroidX", "org.jetbrains.kotlin:" to "Kotlin",
+        "org.jetbrains.kotlinx:kotlinx-coroutines" to "kotlinx.coroutines",
+        "org.jetbrains.kotlinx:kotlinx-serialization" to "kotlinx.serialization",
+        "org.jetbrains.kotlinx:kotlinx-io" to "kotlinx-io", "org.jetbrains:annotations" to "JetBrains Annotations",
+        "com.squareup.okhttp3:" to "OkHttp", "com.squareup.okio:" to "Okio", "io.ktor:" to "Ktor",
+        "in.dragonbra:javasteam" to "JavaSteam", "com.google.protobuf:" to "Protocol Buffers",
+        "org.bouncycastle:" to "Bouncy Castle", "org.apache.commons:commons-lang3" to "Apache Commons Lang",
+        "org.slf4j:" to "SLF4J", "org.jspecify:" to "JSpecify", "com.google.guava:listenablefuture" to "ListenableFuture",
+        "com.android.tools:desugar_jdk_libs" to "desugar_jdk_libs",
+    )
+    val modules = listOf("releaseRuntimeClasspath", "coreLibraryDesugaring").map { name ->
+        configurations.named(name).flatMap { it.incoming.resolutionResult.rootComponent }
+    }
+    val texts = files("src/main/java/id/nggr/hourboost/ui/settings/AboutScreen.kt", "src/main/res/raw/third_party_notices.txt")
+    inputs.files(texts)
+    doLast {
+        val found = sortedSetOf<String>()
+        fun visit(component: ResolvedComponentResult) {
+            component.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach {
+                val id = it.selected.moduleVersion ?: return@forEach
+                if (found.add("${id.group}:${id.name}")) visit(it.selected)
+            }
+        }
+        modules.forEach { visit(it.get()) }
+        val missing = found.filter { module ->
+            val name = names.entries.firstOrNull { module.startsWith(it.key) }?.value
+            name == null || texts.any { name !in it.readText() }
+        }
+        check(missing.isEmpty()) { "Not credited: $missing" }
+        println("${found.size} libraries are credited")
+    }
 }

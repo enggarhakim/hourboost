@@ -405,6 +405,35 @@ class SteamSessionManagerTest {
         assertEquals("Time offline does not count", 7_000L, rig.state.idle.elapsedMillis(currentTime))
     }
 
+    @Test fun `a logon that Steam keeps refusing stops with the reason`() = runTest {
+        val rig = Rig(this)
+        rig.start()
+        rig.idle(570)
+        repeat(3) {
+            rig.send(SteamEvent.Connected(rig.gateway.attempt))
+            rig.send(SteamEvent.LogOnFailed(rig.gateway.attempt, LogOnFailure.UNEXPECTED, "InvalidParam"))
+            assertEquals("InvalidParam", rig.state.problem)
+            rig.pass(20_000)
+        }
+        assertEquals(Notice.LOGON_REFUSED, rig.state.notice)
+        assertEquals(ConnectionStatus.OFFLINE, rig.state.status)
+        assertFalse(rig.state.idle.isRequested)
+        assertNotNull("The account stays signed in", rig.state.account)
+        rig.pass(60 * 60_000L)
+        assertEquals(3, rig.gateway.attempts.size)
+    }
+
+    @Test fun `the reason of a lost connection is shown until it works again`() = runTest {
+        val rig = Rig(this)
+        rig.start()
+        rig.comeOnline()
+        rig.send(SteamEvent.Disconnected(rig.gateway.attempt, "SocketTimeoutException"))
+        assertEquals("SocketTimeoutException", rig.state.problem)
+        rig.pass(2_000)
+        rig.comeOnline()
+        assertNull(rig.state.problem)
+    }
+
     @Test fun `attempt without an answer times out and is retried`() = runTest {
         val rig = Rig(this)
         rig.start()

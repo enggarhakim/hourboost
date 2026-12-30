@@ -40,17 +40,39 @@ sealed interface SteamEvent {
     val attempt: Int
 
     data class Connected(override val attempt: Int) : SteamEvent
-    data class Disconnected(override val attempt: Int) : SteamEvent
+
+    /** [detail] is a short technical reason for people, such as an exception name. */
+    data class Disconnected(override val attempt: Int, val detail: String? = null) : SteamEvent
     data class LoggedOn(override val attempt: Int, val steamId: Long) : SteamEvent
-    data class LogOnFailed(override val attempt: Int, val reason: LogOnFailure) : SteamEvent
-    data class LoggedOff(override val attempt: Int, val reason: LogOffReason) : SteamEvent
+    data class LogOnFailed(
+        override val attempt: Int,
+        val reason: LogOnFailure,
+        val detail: String? = null,
+    ) : SteamEvent
+
+    data class LoggedOff(
+        override val attempt: Int,
+        val reason: LogOffReason,
+        val detail: String? = null,
+    ) : SteamEvent
+
     data class DisplayName(override val attempt: Int, val name: String) : SteamEvent
 
     /** Sent when another device starts or stops playing on this account. */
     data class PlayingElsewhere(override val attempt: Int, val blocked: Boolean) : SteamEvent
 }
 
-enum class LogOnFailure { SESSION_INVALID, RATE_LIMITED, ACCOUNT_DISABLED, TEMPORARY }
+enum class LogOnFailure {
+    SESSION_INVALID,
+    RATE_LIMITED,
+    ACCOUNT_DISABLED,
+
+    /** Steam or one of its servers is busy, so trying again helps. */
+    TEMPORARY,
+
+    /** An answer that trying again is not known to change. */
+    UNEXPECTED,
+}
 
 enum class LogOffReason { PLAYING_ELSEWHERE, SESSION_REPLACED, OTHER }
 

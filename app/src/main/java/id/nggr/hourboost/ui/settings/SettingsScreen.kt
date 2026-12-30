@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,11 +36,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
 import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.AppSettings
+import id.nggr.hourboost.data.model.Language
 import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.session.SteamState
@@ -60,9 +59,8 @@ import id.nggr.hourboost.ui.components.accentText
 import id.nggr.hourboost.ui.components.sortText
 import id.nggr.hourboost.ui.components.themeText
 import id.nggr.hourboost.ui.theme.Palette
-import id.nggr.hourboost.ui.theme.paletteOf
 
-private enum class SettingsDialog { THEME, ACCENT, SORT, LIMIT, LOGOUT }
+private enum class SettingsDialog { SORT, LIMIT, LOGOUT }
 
 private val LIMITS_IN_MINUTES = listOf(0, 30, 60, 120, 240, 480, 720, 1440)
 
@@ -71,20 +69,25 @@ fun SettingsScreen(
     state: SteamState,
     settings: AppSettings,
     onBack: () -> Unit,
-    onOpenLicenses: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenUpdate: () -> Unit,
     onAutoReconnect: (Boolean) -> Unit,
     onRestoreIdle: (Boolean) -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onAccent: (Accent) -> Unit,
+    onLanguage: (Language) -> Unit,
     onSort: (SortOrder) -> Unit,
     onLimit: (Int) -> Unit,
     exportLog: () -> String,
     onSignOut: () -> Unit,
+    onAllowBattery: () -> Unit,
 ) {
     val context = LocalContext.current
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     var unrestricted by remember { mutableStateOf(context.isBatteryUnrestricted()) }
+    var notifications by remember { mutableStateOf(context.areNotificationsOn()) }
     LifecycleResumeEffect(context) {
+        notifications = context.areNotificationsOn()
         unrestricted = context.isBatteryUnrestricted()
         onPauseOrDispose { }
     }
@@ -111,51 +114,39 @@ fun SettingsScreen(
             Note(stringResource(R.string.session_note))
 
             Section(R.string.section_appearance)
-            Item(stringResource(R.string.theme), stringResource(themeText(settings.themeMode))) {
-                dialog = SettingsDialog.THEME
-            }
-            Item(stringResource(R.string.accent), stringResource(accentText(settings.accent))) {
-                dialog = SettingsDialog.ACCENT
+            AppearanceOptions(settings, onTheme, onAccent, onLanguage) { open ->
+                Item(stringResource(R.string.theme), stringResource(themeText(settings.themeMode))) {
+                    open(AppearanceOption.THEME)
+                }
+                Item(stringResource(R.string.accent), stringResource(accentText(settings.accent))) {
+                    open(AppearanceOption.ACCENT)
+                }
+                Item(stringResource(R.string.language), settings.language.label) {
+                    open(AppearanceOption.LANGUAGE)
+                }
             }
 
             Section(R.string.section_background)
             Item(
+                stringResource(R.string.notifications),
+                stringResource(if (notifications) R.string.permission_on else R.string.permission_off),
+            ) { context.openNotificationSettings() }
+            Item(
                 stringResource(R.string.battery),
                 stringResource(if (unrestricted) R.string.battery_ok else R.string.battery_restricted),
-            ) { context.openBatterySettings() }
+            ) { if (unrestricted) context.openBatterySettings() else onAllowBattery() }
             Note(stringResource(R.string.battery_note))
 
             Section(R.string.section_about)
-            Item(stringResource(R.string.version), BuildConfig.VERSION_NAME)
+            Item(stringResource(R.string.version), BuildConfig.VERSION_NAME, onOpenUpdate)
+            Item(stringResource(R.string.about), onClick = onOpenAbout)
             Item(stringResource(R.string.diagnostics), onClick = { context.shareText(exportLog()) })
-            Item(stringResource(R.string.licenses), onClick = onOpenLicenses)
-            Note(stringResource(R.string.credits))
+            Note(stringResource(R.string.diagnostics_note))
             Note(stringResource(R.string.disclosure_body))
         }
     }
 
     when (dialog) {
-        SettingsDialog.THEME -> ChoiceDialog(
-            title = stringResource(R.string.theme),
-            options = ThemeMode.entries,
-            current = settings.themeMode,
-            label = { stringResource(themeText(it)) },
-            cancelLabel = stringResource(R.string.cancel),
-            onChoose = onTheme,
-            onClose = { dialog = null },
-        )
-
-        SettingsDialog.ACCENT -> ChoiceDialog(
-            title = stringResource(R.string.accent),
-            options = Accent.entries,
-            current = settings.accent,
-            label = { stringResource(accentText(it)) },
-            cancelLabel = stringResource(R.string.cancel),
-            onChoose = onAccent,
-            onClose = { dialog = null },
-            color = { paletteOf(settings.themeMode, it).accent },
-        )
-
         SettingsDialog.SORT -> ChoiceDialog(
             title = stringResource(R.string.default_sort),
             options = SortOrder.entries,
@@ -197,21 +188,7 @@ fun SettingsScreen(
 }
 
 @Composable
-fun LicensesScreen(onBack: () -> Unit) {
-    val resources = LocalResources.current
-    val paragraphs = remember(resources) {
-        resources.openRawResource(R.raw.third_party_notices).bufferedReader().use { it.readText() }
-            .split("\n\n")
-    }
-    SubScreen(R.string.licenses, onBack) {
-        LazyColumn {
-            items(paragraphs) { Note(it) }
-        }
-    }
-}
-
-@Composable
-private fun SubScreen(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun SubScreen(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(horizontal = Gutter), verticalAlignment = Alignment.CenterVertically) {
             Heading(
@@ -226,7 +203,7 @@ private fun SubScreen(@StringRes title: Int, onBack: () -> Unit, content: @Compo
 }
 
 @Composable
-private fun Section(@StringRes title: Int) = Heading(
+internal fun Section(@StringRes title: Int) = Heading(
     "# ${stringResource(title)}",
     Modifier.padding(start = Gutter, end = Gutter, top = 10.dp).semantics { heading() },
 )
@@ -244,7 +221,7 @@ private fun Item(title: String, value: String = "", onClick: (() -> Unit)? = nul
     ) {
         Text(title, Modifier.weight(1f))
         if (onClick != null) {
-            Mark("[${value.ifEmpty { ">" }}]", on = true)
+            Text("[${value.ifEmpty { ">" }}]", color = Palette.Accent, maxLines = 1)
         } else {
             Text(value, color = Palette.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -267,7 +244,7 @@ private fun Toggle(@StringRes title: Int, checked: Boolean, onChange: (Boolean) 
 }
 
 @Composable
-private fun Note(text: String) = Paragraph(
+internal fun Note(text: String) = Paragraph(
     text,
     style = MaterialTheme.typography.bodySmall,
     color = Palette.TextMuted,
@@ -281,11 +258,17 @@ private fun limitText(minutes: Int): String = when {
     else -> pluralStringResource(R.plurals.hours, minutes / 60, minutes / 60)
 }
 
-private fun Context.isBatteryUnrestricted(): Boolean =
+internal fun Context.isBatteryUnrestricted(): Boolean =
     getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
 
-/** Opens the system list, which needs no permission, instead of asking for an exemption directly. */
-private fun Context.openBatterySettings() {
+private fun Context.areNotificationsOn(): Boolean = NotificationManagerCompat.from(this).areNotificationsEnabled()
+
+private fun Context.openNotificationSettings() = startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+)
+
+/** The system list, where the exemption can be taken back. */
+internal fun Context.openBatterySettings() {
     try {
         startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     } catch (_: ActivityNotFoundException) {

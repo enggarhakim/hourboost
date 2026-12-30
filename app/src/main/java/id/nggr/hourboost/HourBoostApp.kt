@@ -10,9 +10,12 @@ import id.nggr.hourboost.service.IdleService
 import id.nggr.hourboost.steam.JavaSteamGateway
 import id.nggr.hourboost.steam.connection.NetworkMonitor
 import id.nggr.hourboost.steam.session.SteamSessionManager
+import id.nggr.hourboost.update.PackageCheck
+import id.nggr.hourboost.update.Updater
 import id.nggr.hourboost.util.DiagnosticLog
 import id.nggr.hourboost.util.Redactor
 import id.nggr.hourboost.util.SystemClocks
+import id.nggr.hourboost.util.localized
 import java.io.File
 import java.security.Security
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +36,6 @@ class HourBoostApp : Application() {
     override fun onCreate() {
         super.onCreate()
         installCryptoProvider()
-        IdleNotifications.createChannels(this)
         graph = AppGraph(this)
         graph.start()
     }
@@ -56,8 +58,19 @@ class AppGraph(private val app: Application) {
     val log = DiagnosticLog(redactor, SystemClocks)
     val settings = SettingsRepository(app, scope)
 
+    private val http = OkHttpClient()
+    val packages = PackageCheck(app)
+    val updates = Updater(
+        httpClient = http,
+        installed = BuildConfig.VERSION_NAME,
+        directory = File(app.cacheDir, "updates"),
+        log = log,
+        scope = scope,
+        isInstallable = packages::isInstallable,
+    )
+
     val session = SteamSessionManager(
-        gateway = JavaSteamGateway(OkHttpClient(), log),
+        gateway = JavaSteamGateway(http, log),
         sessions = EncryptedSessionStorage(File(app.noBackupFilesDir, "session.bin"), KeystoreCipher(), log),
         libraries = LibraryFile(File(app.noBackupFilesDir, "library.txt"), log),
         settings = settings,
@@ -81,6 +94,12 @@ class AppGraph(private val app: Application) {
         scope.launch {
             settings.awaitLoaded()
             session.start()
+        }
+        scope.launch {
+            // Android renames existing channels when they are created again.
+            settings.settings.map { it.language }.distinctUntilChanged().collect {
+                IdleNotifications.createChannels(app.localized(it))
+            }
         }
         scope.launch {
             session.state.map { it.needsService }.distinctUntilChanged().filter { it }.collect {

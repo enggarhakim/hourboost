@@ -14,6 +14,12 @@
 }
 -keepclassmembers class * implements in.dragonbra.javasteam.base.ISteamSerializable { <init>(); }
 
+# JavaSteam fills its caches of friends and groups with objects made from their class objects.
+# Version 1.0.0 missed this, and every account that has a friend was disconnected after the logon.
+-keepclassmembers class * extends in.dragonbra.javasteam.steam.handlers.steamfriends.cache.Account {
+    <init>();
+}
+
 # JavaSteam finds this class by name, and it names the Bouncy Castle classes as text.
 -keep class org.spongycastle.jce.provider.BouncyCastleProvider { *; }
 -keep class org.bouncycastle.jcajce.provider.asymmetric.rsa.CipherSpi { *; }

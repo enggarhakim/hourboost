@@ -27,6 +27,9 @@ enum class Notice {
     CONNECTION_LOST,
     ACCOUNT_DISABLED,
     LIBRARY_FAILED,
+
+    /** Steam kept refusing the logon for a reason that waiting does not fix. */
+    LOGON_REFUSED,
 }
 
 data class Account(val name: String, val displayName: String?)
@@ -40,6 +43,8 @@ data class SteamState(
     val libraryLoading: Boolean = false,
     val libraryUpdatedAt: Long = 0L,
     val notice: Notice? = null,
+    /** Why the last connection ended, in technical words. Null while everything works. */
+    val problem: String? = null,
 ) {
     /** The process has to stay alive in the background: to idle, or while a sign-in is approved. */
     val needsService: Boolean

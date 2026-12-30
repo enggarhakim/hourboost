@@ -7,6 +7,7 @@ import id.nggr.hourboost.steam.connection.SteamResults
 import id.nggr.hourboost.steam.library.LibraryRequest
 import id.nggr.hourboost.steam.library.Ownership
 import id.nggr.hourboost.steam.library.PackageRequest
+import id.nggr.hourboost.util.DiagnosticLog
 import `in`.dragonbra.javasteam.base.ClientMsgProtobuf
 import `in`.dragonbra.javasteam.enums.EMsg
 import `in`.dragonbra.javasteam.enums.EOSType
@@ -16,18 +17,31 @@ import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserver.CMsgClientGamesPlayed
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.License
 import `in`.dragonbra.javasteam.steam.handlers.steamapps.callback.LicenseListCallback
+import `in`.dragonbra.javasteam.steam.handlers.steamauthticket.SteamAuthTicket
+import `in`.dragonbra.javasteam.steam.handlers.steamcloud.SteamCloud
+import `in`.dragonbra.javasteam.steam.handlers.steamcontent.SteamContent
+import `in`.dragonbra.javasteam.steam.handlers.steamfriends.SteamFriends
+import `in`.dragonbra.javasteam.steam.handlers.steamgamecoordinator.SteamGameCoordinator
+import `in`.dragonbra.javasteam.steam.handlers.steamgameserver.SteamGameServer
+import `in`.dragonbra.javasteam.steam.handlers.steammasterserver.SteamMasterServer
+import `in`.dragonbra.javasteam.steam.handlers.steammatchmaking.SteamMatchmaking
+import `in`.dragonbra.javasteam.steam.handlers.steamnetworking.SteamNetworking
+import `in`.dragonbra.javasteam.steam.handlers.steamnotifications.SteamNotifications
+import `in`.dragonbra.javasteam.steam.handlers.steamscreenshots.SteamScreenshots
+import `in`.dragonbra.javasteam.steam.handlers.steamuser.ChatMode
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.LogOnDetails
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.SteamUser
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.AccountInfoCallback
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOffCallback
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.PlayingSessionStateCallback
+import `in`.dragonbra.javasteam.steam.handlers.steamuserstats.SteamUserStats
+import `in`.dragonbra.javasteam.steam.handlers.steamworkshop.SteamWorkshop
 import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
 import `in`.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackMsg
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration
-import id.nggr.hourboost.util.DiagnosticLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +74,8 @@ class JavaSteamGateway(
     private class Link(val attempt: Int, val client: SteamClient, val scope: CoroutineScope) {
         @Volatile var lastTraffic = System.nanoTime()
 
+        @Volatile var problem: String? = null
+
         /** Steam sends these on its own shortly after the logon. */
         val licenses = CompletableDeferred<List<License>>()
     }
@@ -71,13 +87,24 @@ class JavaSteamGateway(
 
     private val packages = PackageRequest()
 
+    /** The region that Steam assigned to this device, which saves it the lookup next time. */
+    @Volatile private var cellId: Int? = null
+
     private val configuration: SteamConfiguration = SteamConfiguration.create { builder ->
         builder.withProtocolTypes(ProtocolTypes.WEB_SOCKET)
         builder.withHttpClient(httpClient)
         builder.withConnectionTimeout(CONNECT_TIMEOUT_MILLIS)
         builder.withConnectionFactory(
             IConnectionFactory { _, _ ->
-                OkHttpSteamConnection(httpClient) { link?.lastTraffic = System.nanoTime() }
+                val owner = link
+                OkHttpSteamConnection(
+                    httpClient,
+                    onTraffic = { owner?.lastTraffic = System.nanoTime() },
+                    onProblem = { problem ->
+                        log.add(TAG, problem)
+                        owner?.problem = problem
+                    },
+                )
             },
         )
     }
@@ -89,7 +116,7 @@ class JavaSteamGateway(
     override fun connect(attempt: Int) {
         close()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + errors)
-        val current = Link(attempt, SteamClient(configuration, scope), scope)
+        val current = Link(attempt, createClient(scope), scope)
         link = current
         scope.launch {
             while (isActive) translate(current, current.client.waitForCallbackAsync())
@@ -101,9 +128,19 @@ class JavaSteamGateway(
                 if (link !== current) current.client.disconnect()
             } catch (e: Exception) {
                 log.add(TAG, "Connecting failed: ${e.javaClass.simpleName}")
-                channel.trySend(SteamEvent.Disconnected(attempt))
+                channel.trySend(SteamEvent.Disconnected(attempt, e.javaClass.simpleName))
             }
         }
+    }
+
+    /**
+     * A client that only reads the messages HourBoost needs, as ArchiSteamFarm does with its own
+     * protocol library. JavaSteam drops the connection when any handler fails, so every handler
+     * is a risk: in version 1.0.0 the friends list alone ended each connection right after the
+     * logon. Leaving the others out also saves the traffic of asking for every friend's details.
+     */
+    private fun createClient(scope: CoroutineScope) = SteamClient(configuration, scope).apply {
+        UNUSED_HANDLERS.forEach { removeHandler(it) }
     }
 
     override fun disconnect() = close()
@@ -131,20 +168,25 @@ class JavaSteamGateway(
         val attempt = source.attempt
         val event = when (message) {
             is ConnectedCallback -> SteamEvent.Connected(attempt)
-            is DisconnectedCallback -> SteamEvent.Disconnected(attempt)
+            is DisconnectedCallback -> SteamEvent.Disconnected(attempt, source.problem)
             is LoggedOnCallback -> {
                 if (message.result == EResult.OK) {
                     watchHeartbeat(source)
+                    cellId = message.cellID
                     SteamEvent.LoggedOn(attempt, message.clientSteamID?.convertToUInt64() ?: 0L)
                 } else {
                     log.add(TAG, "Logon result ${message.result}, ${message.extendedResult}")
-                    SteamEvent.LogOnFailed(attempt, SteamResults.logOnFailure(message.result))
+                    SteamEvent.LogOnFailed(
+                        attempt,
+                        SteamResults.logOnFailure(message.result),
+                        message.result.name,
+                    )
                 }
             }
 
             is LoggedOffCallback -> {
                 log.add(TAG, "Logoff result ${message.result}")
-                SteamEvent.LoggedOff(attempt, SteamResults.logOffReason(message.result))
+                SteamEvent.LoggedOff(attempt, SteamResults.logOffReason(message.result), message.result.name)
             }
 
             is AccountInfoCallback -> SteamEvent.DisplayName(attempt, message.personaName)
@@ -173,7 +215,7 @@ class JavaSteamGateway(
                 val silence = (System.nanoTime() - source.lastTraffic) / 1_000_000
                 if (silence > MAX_SILENCE_MILLIS) {
                     log.add(TAG, "No traffic for ${silence / 1000} s, giving the connection up")
-                    channel.trySend(SteamEvent.Disconnected(source.attempt))
+                    channel.trySend(SteamEvent.Disconnected(source.attempt, "No answer from Steam"))
                     return@launch
                 }
             }
@@ -192,6 +234,9 @@ class JavaSteamGateway(
             accessToken = refreshToken, // JavaSteam's name for the field, but Steam wants this one.
             shouldRememberPassword = true,
             loginID = LOGIN_ID,
+            cellID = cellId,
+            machineName = MACHINE_NAME,
+            chatMode = ChatMode.NEW_STEAM_CHAT, // The old mode makes Steam send more than needed.
         )
         send(current) { getHandler(SteamUser::class.java)?.logOn(details) }
     }
@@ -229,7 +274,7 @@ class JavaSteamGateway(
             target.client.block()
         } catch (e: Exception) {
             log.add(TAG, "Message not sent: ${e.javaClass.simpleName}")
-            channel.trySend(SteamEvent.Disconnected(target.attempt))
+            channel.trySend(SteamEvent.Disconnected(target.attempt, e.javaClass.simpleName))
         }
     }
 
@@ -244,6 +289,7 @@ class JavaSteamGateway(
 
     private companion object {
         const val TAG = "steam"
+        const val MACHINE_NAME = "HourBoost"
         const val CONNECT_TIMEOUT_MILLIS = 10_000L
         const val LICENSE_TIMEOUT_MILLIS = 15_000L
         const val WATCHDOG_INTERVAL_MILLIS = 60_000L
@@ -254,5 +300,22 @@ class JavaSteamGateway(
          * of our own keeps HourBoost from ending the session of another client at home.
          */
         const val LOGIN_ID = 0x48425354
+
+        /** Everything except SteamUser, SteamApps and SteamUnifiedMessages. */
+        val UNUSED_HANDLERS = listOf(
+            SteamFriends::class.java,
+            SteamGameCoordinator::class.java,
+            SteamGameServer::class.java,
+            SteamUserStats::class.java,
+            SteamMasterServer::class.java,
+            SteamCloud::class.java,
+            SteamWorkshop::class.java,
+            SteamScreenshots::class.java,
+            SteamMatchmaking::class.java,
+            SteamNetworking::class.java,
+            SteamContent::class.java,
+            SteamAuthTicket::class.java,
+            SteamNotifications::class.java,
+        )
     }
 }

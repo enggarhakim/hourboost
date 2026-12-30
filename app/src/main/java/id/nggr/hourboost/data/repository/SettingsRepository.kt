@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.AppSettings
+import id.nggr.hourboost.data.model.Language
 import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.session.IdleCheckpoint
@@ -63,6 +64,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     suspend fun setAccent(accent: Accent) = write { it[ACCENT] = accent.name }
 
+    suspend fun setLanguage(language: Language) = write { it[LANGUAGE] = language.name }
+
+    suspend fun setBatteryAsked() = write { it[BATTERY_ASKED] = true }
+
     suspend fun setAutoReconnect(enabled: Boolean) = write { it[RECONNECT] = enabled }
 
     suspend fun setRestoreIdle(enabled: Boolean) = write { it[RESTORE] = enabled }
@@ -106,8 +111,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     private fun read(values: Preferences) = AppSettings(
         disclosureAccepted = values[DISCLOSURE] ?: false,
-        themeMode = ThemeMode.entries.firstOrNull { it.name == values[THEME] } ?: ThemeMode.DARK,
-        accent = Accent.entries.firstOrNull { it.name == values[ACCENT] } ?: Accent.BLUE,
+        themeMode = ThemeMode.entries.firstOrNull { it.name == values[THEME] } ?: ThemeMode.LIGHT,
+        accent = Accent.entries.firstOrNull { it.name == values[ACCENT] } ?: Accent.RED,
+        language = Language.entries.firstOrNull { it.name == values[LANGUAGE] } ?: Language.ENGLISH,
+        batteryAsked = values[BATTERY_ASKED] ?: false,
         sortOrder = SortOrder.entries.firstOrNull { it.name == values[SORT] } ?: SortOrder.PLAYTIME,
         autoReconnect = values[RECONNECT] ?: true,
         restoreIdle = values[RESTORE] ?: true,
@@ -120,7 +127,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         text?.split(',')?.mapNotNull { it.toIntOrNull() }?.filter { it > 0 }.orEmpty()
 
     private companion object {
-        val DISCLOSURE = booleanPreferencesKey("disclosure_accepted")
+        /** The number goes up with the text, so that everybody reads a new version once. */
+        val DISCLOSURE = booleanPreferencesKey("disclosure_accepted_2")
+        val LANGUAGE = stringPreferencesKey("language")
+        val BATTERY_ASKED = booleanPreferencesKey("battery_asked")
         val THEME = stringPreferencesKey("theme_mode")
         val ACCENT = stringPreferencesKey("accent")
         val SORT = stringPreferencesKey("sort_order")

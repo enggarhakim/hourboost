@@ -40,7 +40,7 @@ jobs:
           HOURBOOST_KEYSTORE_PASSWORD: ${{ secrets.HOURBOOST_KEYSTORE_PASSWORD }}
           HOURBOOST_KEY_ALIAS: ${{ secrets.HOURBOOST_KEY_ALIAS }}
           HOURBOOST_KEY_PASSWORD: ${{ secrets.HOURBOOST_KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest lintDebug assembleRelease --stacktrace
+        run: ./gradlew checkSources testDebugUnitTest lintDebug assembleRelease --stacktrace
 
       # Without the signing secrets the package is unsigned and has to be signed before publishing.
       - name: Prepare a draft release

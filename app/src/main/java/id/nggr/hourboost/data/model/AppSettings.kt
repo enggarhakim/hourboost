@@ -2,8 +2,11 @@ package id.nggr.hourboost.data.model
 
 data class AppSettings(
     val disclosureAccepted: Boolean = false,
-    val themeMode: ThemeMode = ThemeMode.DARK,
-    val accent: Accent = Accent.BLUE,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val accent: Accent = Accent.RED,
+    val language: Language = Language.ENGLISH,
+    /** The battery exemption is offered once. Later it is only in the settings. */
+    val batteryAsked: Boolean = false,
     val sortOrder: SortOrder = SortOrder.PLAYTIME,
     val autoReconnect: Boolean = true,
     val restoreIdle: Boolean = true,

@@ -2,9 +2,12 @@ package id.nggr.hourboost.ui.login
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -39,10 +42,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import id.nggr.hourboost.BuildConfig
 import id.nggr.hourboost.R
+import id.nggr.hourboost.data.model.Accent
+import id.nggr.hourboost.data.model.AppSettings
+import id.nggr.hourboost.data.model.Language
+import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.GuardChallenge
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
+import id.nggr.hourboost.steam.session.indicator
 import id.nggr.hourboost.ui.components.Command
 import id.nggr.hourboost.ui.components.CommandGap
 import id.nggr.hourboost.ui.components.Gutter
@@ -51,18 +60,28 @@ import id.nggr.hourboost.ui.components.LineHeight
 import id.nggr.hourboost.ui.components.Mark
 import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.Prompt
+import id.nggr.hourboost.ui.components.StatusLight
 import id.nggr.hourboost.ui.components.Warning
+import id.nggr.hourboost.ui.components.accentText
 import id.nggr.hourboost.ui.components.noticeText
 import id.nggr.hourboost.ui.components.signInErrorText
+import id.nggr.hourboost.ui.components.themeText
+import id.nggr.hourboost.ui.settings.AppearanceOption
+import id.nggr.hourboost.ui.settings.AppearanceOptions
 import id.nggr.hourboost.ui.theme.Palette
 
 @Composable
 fun LoginScreen(
     state: SteamState,
+    settings: AppSettings,
     onSignIn: (username: String, password: String, remember: Boolean) -> Unit,
     onSubmitCode: (String) -> Unit,
     onCancel: () -> Unit,
     onDismissNotice: () -> Unit,
+    onTheme: (ThemeMode) -> Unit,
+    onAccent: (Accent) -> Unit,
+    onLanguage: (Language) -> Unit,
+    onOpenUpdate: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -74,11 +93,17 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineSmall,
-            color = Palette.Accent,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            StatusLight(state.indicator)
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall,
+                color = Palette.Accent,
+            )
+        }
         Text(
             stringResource(R.string.login_subtitle),
             color = Palette.TextMuted,
@@ -94,6 +119,20 @@ fun LoginScreen(
         } else {
             SteamGuard(guard, onSubmitCode, onCancel)
         }
+        Spacer(Modifier.height(8.dp))
+        AppearanceOptions(settings, onTheme, onAccent, onLanguage) { open ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(CommandGap, Alignment.CenterHorizontally)) {
+                Command(stringResource(themeText(settings.themeMode)), { open(AppearanceOption.THEME) })
+                Command(stringResource(accentText(settings.accent)), { open(AppearanceOption.ACCENT) })
+                Command(settings.language.label, { open(AppearanceOption.LANGUAGE) })
+                Command("v${BuildConfig.VERSION_NAME}", onOpenUpdate)
+            }
+        }
+        Paragraph(
+            stringResource(R.string.disclosure_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = Palette.TextMuted,
+        )
     }
 }
 

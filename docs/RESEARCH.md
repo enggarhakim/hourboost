@@ -51,6 +51,14 @@ the first report cleared. `OkHttpSteamConnection` avoids both. The unreleased Ja
 to OkHttp, and notes that Steam never answers WebSocket pings, so pings are off and the app watches the
 heartbeat replies instead.
 
+**Only three JavaSteam handlers.** `SteamClient` registers 16 handlers and disconnects when one of them throws.
+`SteamFriends` creates its cache entries with `getDeclaredConstructor().newInstance()`. R8 had removed those
+constructors from version 1.0.0, so the friends list ended every connection right after the logon. HourBoost now keeps
+`SteamUser`, `SteamApps` and `SteamUnifiedMessages`, and a rule in `proguard-rules.pro` keeps the constructors as well.
+
+**When to retry.** Like `Bot.OnLoggedOn` in ArchiSteamFarm, only results that are known to be temporary are retried
+without end. Others stop after three attempts and show the reason.
+
 **One client per connection attempt**, so late events of an old connection cannot change a new one.
 
 **Bouncy Castle.** JavaSteam needs `RSA/None/PKCS1Padding`, which Android's reduced "BC" provider lacks.

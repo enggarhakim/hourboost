@@ -68,6 +68,7 @@ class SteamSessionManager(
 
     private var attempt = 0
     private var failures = 0
+    private var refusals = 0
     private var connectedNetwork: Long? = null
     private var pendingSignIn: SignInRequest? = null
     private var guardCodes: Channel<String>? = null
@@ -135,7 +136,7 @@ class SteamSessionManager(
         failures = 0
         cooldownUntil = 0L
         _state.update {
-            it.copy(status = ConnectionStatus.SIGNING_IN, signInError = null, notice = null)
+            it.copy(status = ConnectionStatus.SIGNING_IN, signInError = null, notice = null, problem = null)
         }
         if (network.value == null) failSignIn(SignInError.CONNECTION) else openConnection()
     }
@@ -272,7 +273,7 @@ class SteamSessionManager(
         attemptTimeoutJob = scope.launch {
             delay(ATTEMPT_TIMEOUT_MILLIS)
             log.add(TAG, "Connection attempt timed out")
-            onDisconnected(thisAttempt)
+            onDisconnected(thisAttempt, "No answer from Steam")
         }
         gateway.connect(thisAttempt)
     }
@@ -336,10 +337,10 @@ class SteamSessionManager(
         if (event.attempt != attempt) return
         when (event) {
             is SteamEvent.Connected -> onConnected()
-            is SteamEvent.Disconnected -> onDisconnected(event.attempt)
+            is SteamEvent.Disconnected -> onDisconnected(event.attempt, event.detail)
             is SteamEvent.LoggedOn -> onLoggedOn(event.steamId)
-            is SteamEvent.LogOnFailed -> onLogOnFailed(event.reason)
-            is SteamEvent.LoggedOff -> onLoggedOff(event.reason)
+            is SteamEvent.LogOnFailed -> onLogOnFailed(event.reason, event.detail)
+            is SteamEvent.LoggedOff -> onLoggedOff(event.reason, event.detail)
             is SteamEvent.DisplayName -> onDisplayName(event.name)
             is SteamEvent.PlayingElsewhere -> onPlayingElsewhere(event.blocked)
         }
@@ -354,8 +355,9 @@ class SteamSessionManager(
         }
     }
 
-    private fun onDisconnected(fromAttempt: Int) {
+    private fun onDisconnected(fromAttempt: Int, detail: String?) {
         if (fromAttempt != attempt) return
+        _state.update { it.copy(problem = detail) }
         cancelConnectionJobs()
         attempt++
         gateway.disconnect()
@@ -363,7 +365,7 @@ class SteamSessionManager(
             failSignIn(SignInError.CONNECTION)
             return
         }
-        log.add(TAG, "Disconnected, failures so far: $failures")
+        log.add(TAG, "Disconnected (${detail ?: "no reason given"}), failures so far: $failures")
         connectionLost(ConnectionStatus.RECONNECTING)
     }
 
@@ -392,7 +394,8 @@ class SteamSessionManager(
         val stored = session?.copy(steamId = steamId) ?: return
         redactor.protect(steamId.toString())
         updateSession(stored)
-        setStatus(ConnectionStatus.ONLINE)
+        refusals = 0
+        _state.update { it.copy(status = ConnectionStatus.ONLINE, problem = null) }
         log.add(TAG, "Signed in to Steam")
 
         stableJob = scope.launch {
@@ -412,8 +415,8 @@ class SteamSessionManager(
         renewTokenIfNeeded(stored)
     }
 
-    private fun onLogOnFailed(reason: LogOnFailure) {
-        log.add(TAG, "Logon failed: $reason")
+    private fun onLogOnFailed(reason: LogOnFailure, detail: String?) {
+        log.add(TAG, "Logon failed: $reason ($detail)")
         when (reason) {
             LogOnFailure.SESSION_INVALID -> clearAccount(Notice.SESSION_EXPIRED)
 
@@ -425,16 +428,26 @@ class SteamSessionManager(
                 openConnection() // Notices the cooldown and waits for it.
             }
 
-            LogOnFailure.TEMPORARY -> onDisconnected(attempt)
+            LogOnFailure.TEMPORARY -> onDisconnected(attempt, detail)
+
+            // Trying for ever would only hide the reason, so say it after a few attempts.
+            LogOnFailure.UNEXPECTED -> if (++refusals < MAX_REFUSALS) {
+                onDisconnected(attempt, detail)
+            } else {
+                refusals = 0
+                closeConnection(ConnectionStatus.OFFLINE)
+                endIdle(null)
+                _state.update { it.copy(problem = detail, notice = Notice.LOGON_REFUSED) }
+            }
         }
     }
 
-    private fun onLoggedOff(reason: LogOffReason) {
-        log.add(TAG, "Logged off by Steam: $reason")
+    private fun onLoggedOff(reason: LogOffReason, detail: String?) {
+        log.add(TAG, "Logged off by Steam: $reason ($detail)")
         when (reason) {
             LogOffReason.PLAYING_ELSEWHERE -> {
                 playingElsewhere = true
-                onDisconnected(attempt)
+                onDisconnected(attempt, detail)
             }
 
             LogOffReason.SESSION_REPLACED -> {
@@ -446,11 +459,11 @@ class SteamSessionManager(
                     closeConnection(ConnectionStatus.OFFLINE)
                     endIdle(Notice.SESSION_REPLACED)
                 } else {
-                    onDisconnected(attempt)
+                    onDisconnected(attempt, detail)
                 }
             }
 
-            LogOffReason.OTHER -> onDisconnected(attempt)
+            LogOffReason.OTHER -> onDisconnected(attempt, detail)
         }
     }
 
@@ -502,7 +515,7 @@ class SteamSessionManager(
                 val thisAttempt = attempt
                 attemptTimeoutJob = scope.launch {
                     delay(ATTEMPT_TIMEOUT_MILLIS)
-                    onDisconnected(thisAttempt)
+                    onDisconnected(thisAttempt, "No answer from Steam")
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -666,6 +679,7 @@ class SteamSessionManager(
 
     private fun onPlayingElsewhere(blocked: Boolean) {
         if (blocked) {
+            if (playingElsewhere && resumeJob?.isActive != true) return // Steam repeats itself.
             playingElsewhere = true
             log.add(TAG, "The account is playing on another device")
             pauseIdle(IdlePhase.BLOCKED)
@@ -757,6 +771,7 @@ class SteamSessionManager(
     private companion object {
         const val TAG = "session"
         const val ATTEMPT_TIMEOUT_MILLIS = 45_000L
+        const val MAX_REFUSALS = 3
         const val STABLE_AFTER_MILLIS = 60_000L
         const val BACKGROUND_GRACE_MILLIS = 60_000L
         const val LOGON_SETTLE_MILLIS = 3_000L

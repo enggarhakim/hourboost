@@ -7,6 +7,7 @@ import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.steam.SignInError
 import id.nggr.hourboost.steam.session.ConnectionStatus
+import id.nggr.hourboost.steam.session.Indicator
 import id.nggr.hourboost.steam.session.Notice
 
 @StringRes
@@ -30,6 +31,7 @@ fun noticeText(notice: Notice): Int = when (notice) {
     Notice.CONNECTION_LOST -> R.string.notice_connection_lost
     Notice.ACCOUNT_DISABLED -> R.string.notice_account_disabled
     Notice.LIBRARY_FAILED -> R.string.notice_library_failed
+    Notice.LOGON_REFUSED -> R.string.notice_logon_refused
 }
 
 @StringRes
@@ -43,6 +45,13 @@ fun signInErrorText(error: SignInError): Int = when (error) {
     SignInError.STEAM_UNAVAILABLE -> R.string.error_unavailable
     SignInError.CANCELLED -> R.string.error_unknown
     SignInError.UNKNOWN -> R.string.error_unknown
+}
+
+@StringRes
+fun indicatorText(indicator: Indicator): Int = when (indicator) {
+    Indicator.STOPPED -> R.string.light_stopped
+    Indicator.WAITING -> R.string.light_waiting
+    Indicator.RUNNING -> R.string.light_running
 }
 
 @StringRes
@@ -64,6 +73,7 @@ fun themeText(mode: ThemeMode): Int = when (mode) {
 
 @StringRes
 fun accentText(accent: Accent): Int = when (accent) {
+    Accent.RED -> R.string.accent_red
     Accent.BLUE -> R.string.accent_blue
     Accent.GREEN -> R.string.accent_green
     Accent.AMBER -> R.string.accent_amber

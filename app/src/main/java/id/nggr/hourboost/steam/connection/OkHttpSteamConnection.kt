@@ -26,6 +26,7 @@ import okio.ByteString.Companion.toByteString
 class OkHttpSteamConnection(
     private val httpClient: OkHttpClient,
     private val onTraffic: () -> Unit,
+    private val onProblem: (String) -> Unit,
 ) : Connection() {
 
     private val finished = AtomicBoolean(false)
@@ -58,7 +59,10 @@ class OkHttpSteamConnection(
 
     override fun send(data: ByteArray) {
         val sent = socket?.send(data.toByteString()) ?: false
-        if (!sent && socket != null) finish(userInitiated = false)
+        if (!sent && socket != null) {
+            onProblem("Message could not be sent")
+            finish(userInitiated = false)
+        }
     }
 
     private fun finish(userInitiated: Boolean) {
@@ -84,14 +88,29 @@ class OkHttpSteamConnection(
         override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
             if (finished.get() || bytes.size == 0) return
             onTraffic()
-            onNetMsgReceived(NetMsgEventArgs(bytes.toByteArray(), endPoint))
+            // One message that cannot be read must not cost the whole connection.
+            try {
+                onNetMsgReceived(NetMsgEventArgs(bytes.toByteArray(), endPoint))
+            } catch (e: Exception) {
+                onProblem("Message skipped, ${e.javaClass.simpleName}")
+            }
         }
 
-        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = finish(false)
+        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = closed(code)
 
-        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = finish(false)
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = closed(code)
 
-        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = finish(false)
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            if (!finished.get()) {
+                onProblem(t.javaClass.simpleName + response?.let { " (HTTP ${it.code})" }.orEmpty())
+            }
+            finish(userInitiated = false)
+        }
+
+        private fun closed(code: Int) {
+            if (!finished.get()) onProblem("Closed by Steam ($code)")
+            finish(userInitiated = false)
+        }
     }
 
     private companion object {

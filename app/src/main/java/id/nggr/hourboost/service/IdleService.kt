@@ -16,6 +16,7 @@ import id.nggr.hourboost.notification.IdleNotifications
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
 import id.nggr.hourboost.util.DiagnosticLog
+import id.nggr.hourboost.util.localized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +36,7 @@ class IdleService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val graph get() = (application as HourBoostApp).graph
+    private val texts get() = localized(graph.settings.settings.value.language)
     private lateinit var wakeLock: PowerManager.WakeLock
     private var inForeground = false
     private var following = false
@@ -53,7 +55,7 @@ class IdleService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!inForeground) {
             // Android refused to restart the session in the background, so the user has to do it.
-            IdleNotifications.alertInterrupted(this)
+            IdleNotifications.alertInterrupted(texts)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -92,7 +94,7 @@ class IdleService : Service() {
         ServiceCompat.startForeground(
             this,
             IdleNotifications.ONGOING_ID,
-            IdleNotifications.ongoing(this, graph.session.state.value),
+            IdleNotifications.ongoing(texts, graph.session.state.value),
             type,
         )
         true
@@ -106,7 +108,7 @@ class IdleService : Service() {
         updateWakeLock(state)
         if (state.needsService) {
             getSystemService(NotificationManager::class.java)
-                .notify(IdleNotifications.ONGOING_ID, IdleNotifications.ongoing(this, state))
+                .notify(IdleNotifications.ONGOING_ID, IdleNotifications.ongoing(texts, state))
         } else {
             stopIfUnused()
         }
@@ -115,7 +117,7 @@ class IdleService : Service() {
     private fun stopIfUnused() {
         val state = graph.session.state.value
         if (resuming || state.needsService || state.status == ConnectionStatus.LOADING) return
-        state.notice?.let { if (!graph.isOnScreen) IdleNotifications.alert(this, it) }
+        state.notice?.let { if (!graph.isOnScreen) IdleNotifications.alert(texts, it) }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

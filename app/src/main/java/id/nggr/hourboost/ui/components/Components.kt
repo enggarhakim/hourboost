@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,9 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -41,9 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import id.nggr.hourboost.steam.session.ConnectionStatus
+import id.nggr.hourboost.steam.session.Indicator
 import id.nggr.hourboost.ui.theme.Palette
+import id.nggr.hourboost.ui.theme.UbuntuMono
 
-/** The building blocks of the terminal look. Everything is text, and nothing is an image. */
+/** The building blocks of the terminal look. Everything except the status light is text. */
 
 val Gutter = 12.dp
 val LineHeight = 32.dp
@@ -79,6 +87,7 @@ fun Command(
 fun Mark(text: String, on: Boolean) = Text(
     text,
     color = if (on) Palette.Accent else Palette.TextMuted,
+    fontFamily = UbuntuMono,
     maxLines = 1,
     modifier = Modifier.clearAndSetSemantics {},
 )
@@ -117,9 +126,34 @@ fun Paragraph(
         textAlign = TextAlign.Justify,
         hyphens = Hyphens.Auto,
         lineBreak = LineBreak.Paragraph,
-        localeList = LocaleList("en-US"),
+        localeList = LocaleList(LocalConfiguration.current.locales[0].toLanguageTag()),
     ),
 )
+
+/** Red, yellow or green, with the meaning spelled out for screen readers. */
+@Composable
+fun StatusLight(indicator: Indicator) {
+    val meaning = stringResource(indicatorText(indicator))
+    val color = when (indicator) {
+        Indicator.STOPPED -> LightRed
+        Indicator.WAITING -> LightYellow
+        Indicator.RUNNING -> LightGreen
+    }
+    Box(
+        Modifier
+            .size(14.dp)
+            .background(color, CircleShape)
+            .border(1.dp, Palette.TextMuted, CircleShape)
+            .semantics {
+                contentDescription = meaning
+                liveRegion = LiveRegionMode.Polite
+            },
+    )
+}
+
+private val LightRed = Color(0xFFDC2626)
+private val LightYellow = Color(0xFFFACC15)
+private val LightGreen = Color(0xFF16A34A)
 
 /** Lets the user pick one of several values. */
 @Composable

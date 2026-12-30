@@ -5,11 +5,13 @@
 On GitHub Actions, for every push:
 
 - The debug and release packages build, and Android Lint reports no errors.
-- 53 unit tests pass. They run the session logic against a simulated Steam: sign-in with right and wrong
+- 67 unit tests pass. Some run the whole app logic and the Steam library against a simulated Steam server over an
+  encrypted connection, including an account with a friend and a group, which version 1.0.0 could not handle.
+  Others cover the update check and download. The session logic is tested with sign-in with right and wrong
   codes, 32-game limit, start and stop, time limit, conflict with another device, backoff, rate limit,
   network loss and change, resume after process death, sign-out, log redaction, filtering 10,000 games, every sort
   order, and the text contrast of every theme and accent.
-- 5 device tests pass on an Android 14 emulator, against the shrunk release build:
+- 6 device tests pass on an Android 14 emulator, against the shrunk release build:
   - The session is encrypted with the Android Keystore, and changed data is rejected.
   - The encryption for the Steam password works.
   - The real Steam network answers an anonymous logon over the app's own connection, and package

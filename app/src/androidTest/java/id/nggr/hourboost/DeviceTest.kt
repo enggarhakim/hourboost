@@ -15,7 +15,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import id.nggr.hourboost.data.local.LibraryCodec
 import id.nggr.hourboost.data.local.LibraryFile
 import id.nggr.hourboost.data.model.Accent
+import id.nggr.hourboost.data.model.AppSettings
 import id.nggr.hourboost.data.model.Game
+import id.nggr.hourboost.data.model.Language
 import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.data.model.ThemeMode
 import id.nggr.hourboost.security.EncryptedSessionStorage
@@ -34,10 +36,14 @@ import id.nggr.hourboost.ui.components.sortText
 import id.nggr.hourboost.ui.home.HomeScreen
 import id.nggr.hourboost.ui.home.HomeViewModel
 import id.nggr.hourboost.ui.login.LoginScreen
+import id.nggr.hourboost.ui.settings.AboutScreen
 import id.nggr.hourboost.ui.settings.LicensesScreen
 import id.nggr.hourboost.ui.settings.SettingsScreen
+import id.nggr.hourboost.ui.settings.UpdateDialog
 import id.nggr.hourboost.ui.theme.HourBoostTheme
 import id.nggr.hourboost.ui.theme.Palette
+import id.nggr.hourboost.update.Release
+import id.nggr.hourboost.update.UpdateState
 import id.nggr.hourboost.util.SystemClocks
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.networking.steam3.IConnectionFactory
@@ -86,6 +92,17 @@ class DeviceTest {
         file.writeBytes(file.readBytes().also { it[it.size - 1] = (it.last() + 1).toByte() })
         assertNull("Changed data is rejected", storage.load())
         assertFalse("And removed", file.exists())
+    }
+
+    /**
+     * Version 1.0.0 failed here: shrinking had removed what JavaSteam creates by reflection when
+     * the friends list arrives, so that every account with a friend was disconnected.
+     */
+    @Test fun friendsListCanBeRead() {
+        for (type in listOf("User", "Clan")) {
+            val name = "in.dragonbra.javasteam.steam.handlers.steamfriends.cache.$type"
+            Class.forName(name).getDeclaredConstructor().newInstance()
+        }
     }
 
     @Test fun passwordEncryptionIsAvailable() {
@@ -168,9 +185,12 @@ class DeviceTest {
         activity.show("05-idling") { Home(idling, model) }
         activity.show("06-settings") {
             val settings by sample.settings.settings.collectAsStateWithLifecycle()
-            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, {}, {}, { "" }, {})
+            SettingsScreen(idling, settings, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { "" }, {}, {})
         }
+        activity.show("07-about") { AboutScreen({}, {}, {}) }
         activity.show("07-licenses") { LicensesScreen {} }
+        val release = Release("9.0.0", "News", Release.PROJECT, Release.Apk("a", "b", 1L, null))
+        activity.show("07-update") { UpdateDialog(UpdateState.Available(release), {}, {}, {}, {}, {}) }
         model.setSortOrder(SortOrder.RECENTLY_ADDED)
         activity.show("08-light-recently-added", ThemeMode.LIGHT) { Home(idling, model) }
         model.setSortOrder(SortOrder.FREE)
@@ -191,12 +211,17 @@ class DeviceTest {
         }
         val light = openApp()
         capture("11-light-app")
-        runBlocking { graph.settings.setThemeMode(ThemeMode.DARK) }
         light.finish()
+        runBlocking { graph.settings.setLanguage(Language.INDONESIAN) }
+        val indonesian = openApp()
+        assertEquals("pengaturan", indonesian.getString(R.string.settings))
+        capture("12-indonesian-app")
+        indonesian.finish()
+        runBlocking { graph.settings.setLanguage(Language.ENGLISH) }
     }
 
     @Composable
-    private fun Login(state: SteamState) = LoginScreen(state, { _, _, _ -> }, {}, {}, {})
+    private fun Login(state: SteamState) = LoginScreen(state, AppSettings(), { _, _, _ -> }, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Home(state: SteamState, model: HomeViewModel) = HomeScreen(state, model, {}, {}, {}, {}, {})
@@ -242,7 +267,7 @@ class DeviceTest {
             SteamConfiguration.create { builder ->
                 builder.withProtocolTypes(ProtocolTypes.WEB_SOCKET)
                 builder.withHttpClient(http)
-                builder.withConnectionFactory(IConnectionFactory { _, _ -> OkHttpSteamConnection(http) {} })
+                builder.withConnectionFactory(IConnectionFactory { _, _ -> OkHttpSteamConnection(http, {}, {}) })
             },
         )
         var result: EResult? = null

@@ -63,7 +63,23 @@ internal object SteamResults {
         EResult.AccountLockedDown,
         -> LogOnFailure.ACCOUNT_DISABLED
 
-        else -> LogOnFailure.TEMPORARY
+        // The results that ArchiSteamFarm answers with a plain reconnect.
+        EResult.NoConnection,
+        EResult.Fail,
+        EResult.Timeout,
+        EResult.ServiceUnavailable,
+        EResult.TryAnotherCM,
+        EResult.Busy,
+        EResult.Pending,
+        EResult.IOFailure,
+        EResult.RemoteDisconnect,
+        EResult.RemoteCallFailed,
+        EResult.ConnectFailed,
+        EResult.HandshakeFailed,
+        EResult.UnexpectedError,
+        -> LogOnFailure.TEMPORARY
+
+        else -> LogOnFailure.UNEXPECTED
     }
 
     fun logOffReason(result: EResult): LogOffReason = when (result) {

@@ -4,7 +4,7 @@ Requirements: JDK 17 or newer and the Android SDK with platform 36. Set `ANDROID
 Studio create `local.properties`.
 
 ```sh
-./gradlew testDebugUnitTest lintDebug   # tests and lint
+./gradlew checkSources testDebugUnitTest lintDebug   # credits, tests and lint
 ./gradlew assembleDebug                 # app/build/outputs/apk/debug/
 ./gradlew assembleRelease               # shrunk; unsigned without the values below
 ./gradlew connectedReleaseAndroidTest -PtestRelease   # shrunk build on a connected device

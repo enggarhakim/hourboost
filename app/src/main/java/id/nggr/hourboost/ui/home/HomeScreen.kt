@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -51,17 +53,18 @@ import id.nggr.hourboost.steam.idle.IdlePhase
 import id.nggr.hourboost.steam.idle.IdleState
 import id.nggr.hourboost.steam.session.ConnectionStatus
 import id.nggr.hourboost.steam.session.SteamState
+import id.nggr.hourboost.steam.session.indicator
 import id.nggr.hourboost.ui.components.ChoiceDialog
 import id.nggr.hourboost.ui.components.Command
 import id.nggr.hourboost.ui.components.CommandGap
 import id.nggr.hourboost.ui.components.Field
 import id.nggr.hourboost.ui.components.Gutter
-import id.nggr.hourboost.ui.components.Heading
 import id.nggr.hourboost.ui.components.LineHeight
 import id.nggr.hourboost.ui.components.Mark
 import id.nggr.hourboost.ui.components.Paragraph
 import id.nggr.hourboost.ui.components.Prompt
 import id.nggr.hourboost.ui.components.Rule
+import id.nggr.hourboost.ui.components.StatusLight
 import id.nggr.hourboost.ui.components.TerminalDialog
 import id.nggr.hourboost.ui.components.Warning
 import id.nggr.hourboost.ui.components.noticeText
@@ -120,13 +123,35 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(CommandGap),
             ) {
-                Heading(stringResource(R.string.app_name), Modifier.weight(1f))
+                Row(
+                    Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusLight(state.indicator)
+                    Text(
+                        stringResource(R.string.app_name),
+                        color = Palette.Accent,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
                 if (state.status == ConnectionStatus.OFFLINE || state.status == ConnectionStatus.RECONNECTING) {
                     Command(stringResource(R.string.reconnect_now), onReconnect)
                 }
                 Command(stringResource(R.string.settings), onOpenSettings)
             }
             Session(state, games?.size, sort)
+            Controls(state.idle, selected, active, onStart, model::stopIdle)
+            message?.let {
+                Text(
+                    "! $it",
+                    color = Palette.Warning,
+                    modifier = Modifier
+                        .padding(vertical = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             state.notice?.let {
                 Warning(stringResource(noticeText(it)), stringResource(R.string.dismiss), onDismissNotice)
             }
@@ -178,17 +203,6 @@ fun HomeScreen(
                 }
             }
         }
-        Rule()
-        message?.let {
-            Text(
-                "! $it",
-                color = Palette.Warning,
-                modifier = Modifier
-                    .padding(horizontal = Gutter, vertical = 4.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        Controls(state.idle, selected, active, onStart, model::stopIdle)
     }
     if (sorting) {
         ChoiceDialog(
@@ -217,6 +231,8 @@ private fun Session(state: SteamState, listed: Int?, sort: SortOrder) {
             stringResource(statusText(state.status)),
             statusColor(state.status),
         )
+        // The technical reason helps more than an endless "reconnecting".
+        state.problem?.let { Field(stringResource(R.string.field_reason), it, Palette.Warning) }
         Field(
             stringResource(R.string.field_idle),
             stringResource(
@@ -351,7 +367,7 @@ private fun Controls(
     onStop: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Gutter),
+        Modifier.fillMaxWidth().padding(bottom = 6.dp).background(Palette.Surface).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CommandGap),
     ) {

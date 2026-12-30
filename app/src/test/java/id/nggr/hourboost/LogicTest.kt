@@ -6,9 +6,15 @@ import id.nggr.hourboost.data.model.SortOrder
 import id.nggr.hourboost.steam.authentication.RefreshToken
 import id.nggr.hourboost.steam.connection.ReconnectPolicy
 import id.nggr.hourboost.steam.idle.IdleLimits
+import id.nggr.hourboost.steam.idle.IdlePhase
+import id.nggr.hourboost.steam.idle.IdleState
 import id.nggr.hourboost.steam.library.GameFilter
 import id.nggr.hourboost.steam.library.OwnedPackage
 import id.nggr.hourboost.steam.library.Ownership
+import id.nggr.hourboost.steam.session.ConnectionStatus
+import id.nggr.hourboost.steam.session.Indicator
+import id.nggr.hourboost.steam.session.SteamState
+import id.nggr.hourboost.steam.session.indicator
 import id.nggr.hourboost.util.DiagnosticLog
 import id.nggr.hourboost.util.Durations
 import id.nggr.hourboost.util.Redactor
@@ -153,5 +159,16 @@ class LogicTest {
         assertEquals(3, lines.size)
         assertTrue(lines.first().contains("line 2"))
         assertFalse(log.export().contains("latesecret"))
+    }
+
+    @Test fun `the light is red without idling, yellow while waiting and green while running`() {
+        fun light(status: ConnectionStatus, phase: IdlePhase = IdlePhase.STOPPED) =
+            SteamState(status = status, idle = IdleState(phase, listOf(10))).indicator
+        assertEquals(Indicator.STOPPED, light(ConnectionStatus.ONLINE))
+        assertEquals(Indicator.STOPPED, light(ConnectionStatus.OFFLINE))
+        assertEquals(Indicator.WAITING, light(ConnectionStatus.RECONNECTING))
+        assertEquals(Indicator.WAITING, light(ConnectionStatus.RECONNECTING, IdlePhase.RECOVERING))
+        assertEquals(Indicator.WAITING, light(ConnectionStatus.ONLINE, IdlePhase.BLOCKED))
+        assertEquals(Indicator.RUNNING, light(ConnectionStatus.ONLINE, IdlePhase.RUNNING))
     }
 }

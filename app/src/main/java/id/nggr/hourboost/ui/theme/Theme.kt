@@ -15,9 +15,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import id.nggr.hourboost.R
 import id.nggr.hourboost.data.model.Accent
 import id.nggr.hourboost.data.model.ThemeMode
 
@@ -41,6 +43,7 @@ fun paletteOf(mode: ThemeMode, accent: Accent): PaletteColors {
     val text = if (light) Color(0xFF0F172A) else Color(0xFFF1F5F9)
     val muted = if (light) Color(0xFF475569) else Color(0xFF94A3B8)
     val accentColor = when (accent) {
+        Accent.RED -> if (light) Color(0xFFC8102E) else Color(0xFFFF7A85)
         Accent.BLUE -> if (light) Color(0xFF075985) else Color(0xFF66C0F4)
         Accent.GREEN -> if (light) Color(0xFF166534) else Color(0xFF4ADE80)
         Accent.AMBER -> if (light) Color(0xFF92400E) else Color(0xFFFBBF24)
@@ -74,7 +77,7 @@ fun paletteOf(mode: ThemeMode, accent: Accent): PaletteColors {
     )
 }
 
-private val LocalPalette = staticCompositionLocalOf { paletteOf(ThemeMode.DARK, Accent.BLUE) }
+private val LocalPalette = staticCompositionLocalOf { paletteOf(ThemeMode.LIGHT, Accent.RED) }
 
 /** The colors of the current theme. */
 object Palette {
@@ -104,28 +107,35 @@ private fun schemeOf(colors: PaletteColors): ColorScheme =
         error = colors.error,
     )
 
-/** The phone's own monospaced font, so nothing has to be bundled. */
-private fun mono(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
-    fontFamily = FontFamily.Monospace,
+private val Ubuntu = FontFamily(
+    Font(R.font.ubuntu_regular, FontWeight.Normal),
+    Font(R.font.ubuntu_bold, FontWeight.Bold),
+)
+
+/** For marks such as `[x]`, which must be as wide as `[ ]`. */
+val UbuntuMono = FontFamily(Font(R.font.ubuntu_mono))
+
+private fun ubuntu(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
+    fontFamily = Ubuntu,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = weight,
 )
 
 private val Type = Typography(
-    headlineSmall = mono(24, 30, FontWeight.Bold),
-    titleMedium = mono(15, 20, FontWeight.Bold),
-    titleSmall = mono(13, 18, FontWeight.Bold),
-    bodyLarge = mono(13, 18),
-    bodyMedium = mono(13, 18),
-    bodySmall = mono(12, 16),
-    labelLarge = mono(13, 18),
+    headlineSmall = ubuntu(26, 32, FontWeight.Bold),
+    titleMedium = ubuntu(16, 22, FontWeight.Bold),
+    titleSmall = ubuntu(14, 19, FontWeight.Bold),
+    bodyLarge = ubuntu(14, 19),
+    bodyMedium = ubuntu(14, 19),
+    bodySmall = ubuntu(13, 17),
+    labelLarge = ubuntu(14, 19),
 )
 
 @Composable
 fun HourBoostTheme(
-    mode: ThemeMode = ThemeMode.DARK,
-    accent: Accent = Accent.BLUE,
+    mode: ThemeMode = ThemeMode.LIGHT,
+    accent: Accent = Accent.RED,
     content: @Composable () -> Unit,
 ) {
     val colors = remember(mode, accent) { paletteOf(mode, accent) }
