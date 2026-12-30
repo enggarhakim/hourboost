@@ -1,9 +1,10 @@
-**Unofficial app. Use it at your own risk.** Raising playtime automatically goes against Steam's rules, and Steam may restrict your account for it.
+**Aplikasi tidak resmi. Risiko ditanggung sendiri.** Menambah jam main secara otomatis menyalahi aturan Steam, dan Steam bisa membatasi akunmu karenanya.
 
-**Install:** tap the version in the app to update, or download `HourBoost-v2.2.0.apk` below (Android 8.0 or later). It installs over older versions.
+**Cara memasang:** ketuk versi di aplikasi untuk memperbarui, atau unduh `HourBoost-v2.2.0.apk` di bawah (Android 8.0 ke atas). Bisa dipasang langsung di atas versi lama.
 
-- The game list and titles are asked for again when an answer from Steam gets lost, instead of showing an error
+**Yang baru**
 
-[Full changelog](https://github.com/enggarhakim/hourboost/blob/main/CHANGELOG.md)
+- Daftar dan judul game diminta ulang kalau jawaban Steam hilang di jalan, bukan langsung menampilkan galat
+- README dan riwayat perubahan kini berbahasa Indonesia
 
-**Bahasa Indonesia:** daftar dan judul game diminta ulang kalau jawaban Steam hilang di jalan. Aplikasi tidak resmi, risiko ditanggung sendiri.
+[Riwayat perubahan lengkap](https://github.com/enggarhakim/hourboost/blob/main/CHANGELOG.md)

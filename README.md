@@ -1,84 +1,78 @@
-<p align="center"><img src="docs/logo.svg" width="96" alt="HourBoost logo"></p>
+<p align="center"><img src="docs/logo.svg" width="96" alt="Logo HourBoost"></p>
 
-# HourBoost
+<h1 align="center">HourBoost</h1>
 
-A small native Android app that idles games on your own Steam account, with a compact terminal-style
-interface. It talks to Steam directly from the phone: no computer, server, root access or Web API key.
+<p align="center">Aplikasi Android ringan untuk menambah jam main game di akun Steam milikmu,<br>
+langsung dari ponsel, tanpa komputer, server, root, atau Web API key.</p>
 
-[**Download the latest APK**](https://github.com/enggarhakim/hourboost/releases/latest) (Android 8.0 or later)
+<p align="center"><a href="https://github.com/enggarhakim/hourboost/releases/latest"><b>Unduh APK terbaru</b></a> (Android 8.0 ke atas)</p>
 
-![HourBoost screens: sign-in, idling, light theme and settings](docs/screens.png)
+![Tampilan HourBoost: masuk, idle, tema gelap, dan pengaturan](docs/screens.png)
 
-**Unofficial app. Use it at your own risk.** HourBoost is not affiliated with Valve. Raising playtime automatically goes against the
-Steam Subscriber Agreement, and Steam may restrict your account for it. No tool can rule that out. You use
-HourBoost at your own risk, and its maker is not responsible for any consequences.
+> **Aplikasi tidak resmi. Risiko ditanggung sendiri.** HourBoost tidak terafiliasi dengan Valve. Menambah jam main
+> secara otomatis menyalahi Steam Subscriber Agreement, dan Steam bisa membatasi akunmu karenanya. Pembuat aplikasi
+> tidak bertanggung jawab atas akibat apa pun.
 
-## What it does
+## Cara mulai
 
-- Signs in with password and Steam Guard: email code, authenticator code or approval in the Steam app.
-- Lists all your games, including free ones such as Dota 2 that you have not played yet, with search and an
-  offline cache. No artwork is loaded.
-- Sorts by recently played, recently added, free, paid, playtime or title.
-- Shows you online and in game on Steam while idling, or keeps you hidden if you prefer.
-- Light, dark and OLED themes with seven accent colors, in English and Indonesian.
-- Status light: red is not idling, yellow is connecting or waiting, green is idling.
-- Tap the version to see what changed in each version, look for an update on GitHub and install it.
-- Idles up to 32 games at once, which is Steam's limit, with a local session timer.
-- Keeps going with the screen off, reconnects by itself, and pauses while you play on another device.
-- Optional time limit, games added by App ID or Steam link (shown at the top of the list), and a redacted diagnostic log.
+1. Unduh APK dari [rilis terbaru](https://github.com/enggarhakim/hourboost/releases/latest), lalu buka di ponsel.
+   Android akan meminta izin memasang aplikasi dari browser atau pengelola berkas.
+2. Baca peringatannya, lalu masuk dengan akun Steam.
+3. Izinkan notifikasi dan penggunaan baterai tanpa batas supaya sesi tidak terputus.
+4. Pilih game, lalu ketuk **mulai idle** di bagian atas.
 
-## Getting started
+Bahasa bawaan aplikasi adalah Inggris. Untuk menggantinya, ketuk **English** di halaman masuk. Versi baru bisa dipasang
+langsung di atas versi lama, dan pengaturanmu tetap tersimpan.
 
-1. Download the APK from the [latest release](https://github.com/enggarhakim/hourboost/releases/latest) and open it on
-   your phone. Android asks you to allow installs from your browser or file manager.
-2. Read the warning, then sign in with your Steam account.
-3. Allow notifications and unrestricted battery use, so that Android does not cut a session.
-4. Select games and tap **start idle** at the top.
+## Fitur
 
-New versions install over old ones, and your settings stay.
+- Masuk dengan kata sandi dan Steam Guard: kode email, kode autentikator, atau persetujuan di aplikasi Steam.
+- Idle hingga 32 game sekaligus, sesuai batas Steam, juga saat layar mati.
+- Menampilkan semua game, termasuk game gratis seperti Dota 2 yang belum pernah dimainkan.
+- Menambah game lewat App ID atau tautan Steam. Game itu tampil di urutan teratas.
+- Mengurutkan menurut terakhir dimainkan, baru ditambahkan, gratis, berbayar, jam main, atau judul.
+- Menampilkan status online dan sedang bermain di Steam, atau menyembunyikannya.
+- Lampu indikator: merah tidak idle, kuning menghubungkan atau menunggu, hijau sedang idle.
+- Terhubung ulang sendiri, dan berhenti sementara saat kamu bermain di perangkat lain.
+- Batas waktu idle dan log diagnostik tanpa data akun.
+- Tema terang, gelap, dan OLED dengan tujuh warna aksen, dalam bahasa Indonesia dan Inggris.
+- Ketuk nomor versi untuk melihat riwayat perubahan dan memasang pembaruan dari GitHub.
 
-## Bahasa Indonesia
+## Privasi
 
-HourBoost menambah jam main game di akun Steam milikmu langsung dari ponsel Android, tanpa komputer atau server.
-Unduh APK dari [rilis terbaru](https://github.com/enggarhakim/hourboost/releases/latest), masuk dengan akun Steam,
-pilih game, lalu ketuk **mulai idle**. Bahasa bisa diganti di halaman masuk.
+Kata sandi hanya dipakai sekali untuk masuk dan tidak pernah disimpan. Sesi dienkripsi dengan kunci di Android Keystore.
+Tidak ada pelacakan. Aplikasi hanya menghubungi Steam, dan GitHub saat kamu mencari pembaruan.
 
-**Aplikasi tidak resmi. Risiko ditanggung sendiri.** Menambah jam main secara otomatis menyalahi aturan Steam, dan
-Steam bisa membatasi akunmu.
+## Batasan
 
-## Privacy
+- Android dan beberapa merek ponsel masih bisa menghentikan aplikasi di latar belakang. Sesi dilanjutkan saat diizinkan.
+- Penghitung waktu berjalan di ponsel. Hanya jam main di daftar yang berasal dari Steam, dan bisa terlambat diperbarui.
+- "Gratis" dan "berbayar" menunjukkan cara game masuk ke akunmu, bukan harganya sekarang.
+- Belum bisa masuk dengan kode QR.
+- Keluar akun menghapus sesi dari ponsel. Untuk mencabutnya di Steam juga, pakai "Deauthorize all devices" di
+  pengaturan Steam Guard.
 
-Your password is used for one sign-in and never stored. The session is encrypted with a key in the
-Android Keystore. There is no tracking. The app contacts only Steam, and GitHub when you look for an update.
+## Dokumen
 
-## Known limitations
+- [Riwayat perubahan](CHANGELOG.md)
+- [Cara membangun aplikasi](BUILD.md), [pengujian](docs/TESTING.md), dan [catatan riset](docs/RESEARCH.md) (bahasa Inggris)
+- [Lisensi pihak ketiga](THIRD_PARTY_NOTICES.txt)
 
-- Android and some manufacturers may still stop background apps. The app resumes when it is allowed to.
-- The session timer is local. Only the playtime in the list comes from Steam, which may update it late.
-- "Free" and "paid" describe how a game joined your account, not its current price.
-- QR code sign-in is not included.
-- Signing out deletes the session from the phone. To revoke it at Steam as well, use "Deauthorize all
-  devices" in your Steam Guard settings.
-- See [docs/TESTING.md](docs/TESTING.md) for what has and has not been tested.
+Ada masalah atau saran? Tulis di [Issues](https://github.com/enggarhakim/hourboost/issues).
 
-## More
+## Acuan dan sumber
 
-[BUILD.md](BUILD.md) · [CHANGELOG.md](CHANGELOG.md) · [docs/RESEARCH.md](docs/RESEARCH.md) ·
-[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
-
-## Inspired by
-
-| Project | What HourBoost learned from it | Licence |
+| Proyek | Yang dipelajari HourBoost | Lisensi |
 | --- | --- | --- |
-| [CardFarm-Android](https://github.com/UntrustedGuy/CardFarm-Android) | Using JavaSteam on Android: sign-in, game list, idling | [MIT](licenses/CardFarm-Android-MIT.txt) |
-| [UpdogFarmer](https://github.com/steevp/UpdogFarmer) | Idling several games from an Android service | [GPL-3.0](licenses/UpdogFarmer-GPL-3.0.txt) |
-| [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) | The connection logic: the 32-game limit, session conflicts, rate limits, when to retry and when to stop | [Apache-2.0](licenses/ArchiSteamFarm-Apache-2.0.txt) |
+| [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) | Logika koneksi: batas 32 game, bentrok sesi, batas percobaan, kapan mengulang dan kapan berhenti | [Apache-2.0](licenses/ArchiSteamFarm-Apache-2.0.txt) |
+| [CardFarm-Android](https://github.com/UntrustedGuy/CardFarm-Android) | Memakai JavaSteam di Android: masuk, daftar game, idle | [MIT](licenses/CardFarm-Android-MIT.txt) |
+| [UpdogFarmer](https://github.com/steevp/UpdogFarmer) | Idle beberapa game dari layanan Android | [GPL-3.0](licenses/UpdogFarmer-GPL-3.0.txt) |
 
-HourBoost contains no code copied from these projects. The Steam connection is provided by
-[JavaSteam](https://github.com/Longi94/JavaSteam) ([MIT](licenses/JavaSteam-MIT.txt)). The app uses the
-[Ubuntu fonts](https://design.ubuntu.com/font) ([UFL 1.0](licenses/Ubuntu-font-UFL-1.0.txt)). The About page in the
-app lists everything else.
+Tidak ada kode yang disalin dari ketiga proyek itu. Koneksi ke Steam memakai
+[JavaSteam](https://github.com/Longi94/JavaSteam) ([MIT](licenses/JavaSteam-MIT.txt)), dan tampilannya memakai
+[font Ubuntu](https://design.ubuntu.com/font) ([UFL 1.0](licenses/Ubuntu-font-UFL-1.0.txt)). Sumber lainnya tercantum di
+halaman "tentang dan sumber" di aplikasi.
 
-## Licence
+## Lisensi
 
-HourBoost is available under the [MIT License](LICENSE).
+HourBoost tersedia dengan [Lisensi MIT](LICENSE).

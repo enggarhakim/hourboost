@@ -1,66 +1,65 @@
-# Changelog
+# Riwayat perubahan
 
 ## 2.2.0
 
-- When Steam does not answer a request for the game list, license details or titles although the connection is fine,
-  the app asks once more. Before, the list stayed empty with an error.
-- The simulated Steam server of the tests answers with a short delay, like the real one. An instant answer could get
-  lost and made a test fail now and then.
+- Kalau Steam tidak menjawab permintaan daftar game, detail lisensi, atau judul padahal koneksinya baik, aplikasi
+  meminta sekali lagi. Sebelumnya daftar gagal dimuat dan muncul galat.
+- Server Steam tiruan untuk tes kini menjawab dengan jeda singkat seperti server asli. Jawaban yang terlalu cepat bisa
+  hilang dan membuat tes kadang gagal.
+- README, riwayat perubahan, dan keterangan repo kini berbahasa Indonesia.
 
 ## 2.1.0
 
-- Games added by App ID or Steam link are at the top of the list, with their real title instead of "App 570".
-- "All" and "none" are now one button that says "select" or "unselect".
-- The about page says what the app does, shows its version and links to the page for reporting problems.
-- The sign-in screen is shorter and centered. The full warning is still shown before the first sign-in and in the
-  settings.
-- The changes of every version are listed in the app, in English and Indonesian. Tap the version in the settings.
-- The notes of a new version on GitHub are shown as tidy lines instead of raw Markdown.
+- Game yang ditambahkan lewat App ID atau tautan Steam tampil di urutan teratas dengan judul aslinya, bukan "App 570".
+- "All" dan "none" menjadi satu tombol: "select" atau "unselect".
+- Halaman tentang menjelaskan kegunaan aplikasi, menampilkan versinya, dan menautkan halaman untuk melaporkan masalah.
+- Halaman masuk lebih singkat dan rata tengah. Peringatan lengkap tetap muncul sebelum masuk pertama kali dan ada di
+  pengaturan.
+- Perubahan setiap versi tercantum di aplikasi. Ketuk versi di pengaturan.
+- Catatan versi baru dari GitHub tampil sebagai baris yang rapi, bukan Markdown mentah.
 
 ## 2.0.0
 
-### Fixed
+### Diperbaiki
 
-- **The app no longer stays on "reconnecting" after the sign-in.** Version 1.0.0 lost the connection as soon as
-  Steam sent the friends list, so every account with at least one friend or group was disconnected, reconnected and
-  disconnected again, and the games never loaded. The release build had removed two constructors that the Steam
-  library calls indirectly.
-- Free games such as Dota 2 are listed even when you have not played them yet, and so is every other unplayed game.
-- Steam now shows you online and in game while idling. Version 1.0.0 never told Steam that you were online, so the
-  account looked offline. "Show me as playing on Steam" in the settings turns this off.
-- The dark theme is now a clear slate blue, so it no longer looks almost like the black OLED theme.
-- Search and "add" accept steamcommunity.com addresses as well as store addresses.
-- The selection count and "start idle" are now at the top, where the screen no longer cuts them off.
+- **Aplikasi tidak lagi berhenti di "reconnecting" setelah masuk.** Versi 1.0.0 terputus begitu Steam mengirim daftar
+  teman, jadi akun yang punya teman atau grup terus terputus dan terhubung lagi, dan game tidak pernah dimuat.
+  Penyebabnya, proses rilis membuang dua konstruktor yang dipanggil pustaka Steam secara tidak langsung.
+- Game gratis seperti Dota 2 dan game lain yang belum pernah dimainkan kini tampil.
+- Steam menampilkan kamu online dan sedang bermain selama idle. Versi 1.0.0 tidak pernah memberi tahu Steam bahwa kamu
+  online. Pengaturan "tampilkan sedang bermain di steam" bisa mematikannya.
+- Tema gelap kini biru keabu-abuan, jadi jelas berbeda dari tema OLED yang hitam.
+- Pencarian dan "tambah" menerima tautan steamcommunity.com selain tautan toko.
+- Jumlah pilihan dan "mulai idle" pindah ke atas supaya tidak terpotong layar.
 
-### Connection
+### Koneksi
 
-- The logic follows ArchiSteamFarm more closely: temporary answers from Steam are retried with growing pauses, a
-  rate limit is waited out, and a logon that Steam keeps refusing stops after three attempts instead of looping.
-- The reason of a lost connection is shown on the home screen and written to the diagnostic log.
-- One unreadable message no longer ends the whole connection.
-- Only the needed parts of the Steam library are active, so the app no longer asks for the details of every friend.
+- Logikanya lebih mengikuti ArchiSteamFarm: jawaban sementara dari Steam dicoba lagi dengan jeda yang makin panjang,
+  batas percobaan ditunggu sampai selesai, dan login yang terus ditolak berhenti setelah tiga kali.
+- Alasan koneksi terputus tampil di layar utama dan tercatat di log diagnostik.
+- Satu pesan yang tidak terbaca tidak lagi memutus koneksi.
+- Hanya bagian pustaka Steam yang diperlukan yang aktif, jadi aplikasi tidak lagi meminta detail setiap teman.
 
-### Added
+### Ditambahkan
 
-- Status light next to the title: red is not idling, yellow is connecting or waiting, green is idling.
-- Tap the version to look for an update on GitHub, then update in the app or download it from GitHub. The app checks
-  the size, checksum and signing key of a download before Android is asked to install it.
-- English and Indonesian, independent of the phone's language.
-- Theme, accent color and language can be changed on the sign-in screen.
-- "About and sources" lists everything the app is made with. The build fails when a library is missing there.
-- The app asks for notifications and unrestricted battery use, so that Android does not freeze a session.
-- A clearer warning before the first sign-in: the app is unofficial, goes against Steam's rules, and is used at your
-  own risk.
-- New logo: an analog clock and a plus sign on a game controller.
-- The Ubuntu font, and red as an accent color.
+- Lampu indikator di samping judul: merah tidak idle, kuning menghubungkan atau menunggu, hijau sedang idle.
+- Ketuk versi untuk mencari pembaruan di GitHub, lalu perbarui lewat aplikasi atau unduh dari GitHub. Ukuran, checksum,
+  dan kunci penanda berkas diperiksa sebelum dipasang.
+- Bahasa Indonesia dan Inggris, terpisah dari bahasa ponsel.
+- Tema, warna aksen, dan bahasa bisa diatur di halaman masuk.
+- "Tentang dan sumber" mencantumkan semua yang dipakai aplikasi.
+- Permintaan izin notifikasi dan penggunaan baterai tanpa batas supaya Android tidak membekukan sesi.
+- Peringatan yang lebih jelas sebelum masuk pertama kali.
+- Logo baru: jam analog dan tanda plus di atas gamepad.
+- Font Ubuntu dan warna aksen merah.
 
-### Changed
+### Diubah
 
-- Light theme, red accent and English are the defaults. A theme or color you chose in version 1.0.0 is kept.
+- Tema terang, aksen merah, dan bahasa Inggris menjadi bawaan. Pilihan dari versi 1.0.0 tetap dipakai.
 
 ## 1.0.0
 
-First version: Steam sign-in with Steam Guard, played games list, idling of up to 32 games, foreground
-service, reconnection, time limit, manual App IDs and diagnostic log.
-Compact terminal-style interface with OLED, dark and light themes and six accent colors.
-Sorting by recently played, recently added, free, paid, playtime and title.
+Versi pertama: masuk ke Steam dengan Steam Guard, daftar game yang pernah dimainkan, idle hingga 32 game, layanan latar
+depan, hubungkan ulang, batas waktu, App ID manual, dan log diagnostik. Tampilan ringkas bergaya terminal dengan tema
+OLED, gelap, dan terang serta enam warna aksen. Urutan menurut terakhir dimainkan, baru ditambahkan, gratis, berbayar,
+jam main, dan judul.
