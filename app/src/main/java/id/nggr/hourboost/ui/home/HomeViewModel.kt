@@ -53,7 +53,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         _query.debounce { if (it.isEmpty()) 0L else SEARCH_DELAY_MILLIS },
         sortOrder,
     ) { library, manual, query, order ->
-        GameFilter.apply(GameFilter.withManual(GameFilter.visible(library, order), manual), query, order)
+        GameFilter.apply(GameFilter.withManual(library, manual), query, order)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

@@ -33,8 +33,8 @@ UpdogFarmer uses the older password logon and a Web API nonce, so its sign-in wa
 empty list to stop. No game is launched. ArchiSteamFarm defines `MaxGamesPlayedConcurrently = 32`
 and calls it a limit of the Steam network. UpdogFarmer uses 32 too. HourBoost enforces it.
 
-**No Web API key.** `Player.GetOwnedGames` works over the signed-in connection and includes played
-free games, playtime and the time of the last session.
+**No Web API key.** `Player.GetOwnedGames` works over the signed-in connection and includes
+free games (`include_free_sub`, as ASF asks for them), playtime and the time of the last session.
 
 **Recently added, free and paid.** Steam's game list has no purchase data. HourBoost joins the licenses that
 Steam sends after the logon (`LicenseListCallback`, with dates) with the package contents from

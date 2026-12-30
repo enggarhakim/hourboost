@@ -34,8 +34,16 @@ class LogicTest {
         Game(400, "Portal", 600, lastPlayedAt = 20),
     )
 
-    @Test fun `default view hides games without playtime`() {
-        assertEquals(listOf(570, 10, 400), GameFilter.visible(games, SortOrder.PLAYTIME).map { it.appId })
+    @Test fun `every order lists games without playtime`() {
+        for (order in SortOrder.entries) {
+            assertTrue(order.name, GameFilter.apply(games, "", order).any { it.playtimeMinutes == 0 })
+        }
+    }
+
+    @Test fun `a page address finds its game`() {
+        for (page in listOf("https://steamcommunity.com/app/570", "https://store.steampowered.com/app/570/Dota_2/")) {
+            assertTrue(page, GameFilter.apply(games, page, SortOrder.TITLE).any { it.appId == 570 })
+        }
     }
 
     @Test fun `search matches titles and App IDs`() {
@@ -64,11 +72,11 @@ class LogicTest {
         assertEquals("The first license counts", 100L, owned.getValue(400).addedAt)
 
         val list = owned.values.toList()
-        fun ids(order: SortOrder) = GameFilter.apply(GameFilter.visible(list, order), "", order).map { it.appId }
+        fun ids(order: SortOrder) = GameFilter.apply(list, "", order).map { it.appId }
         assertEquals(listOf(5701, 10, 400, 570), ids(SortOrder.RECENTLY_ADDED))
         assertEquals(listOf(570, 5701, 10, 400), ids(SortOrder.FREE))
         assertEquals(listOf(10, 400, 570, 5701), ids(SortOrder.PAID))
-        assertEquals(listOf(570, 400, 10), ids(SortOrder.RECENTLY_PLAYED))
+        assertEquals(listOf(570, 400, 10, 5701), ids(SortOrder.RECENTLY_PLAYED))
     }
 
     @Test fun `manual App IDs never duplicate library games`() {
@@ -80,6 +88,7 @@ class LogicTest {
     @Test fun `App ID input is validated`() {
         assertEquals(570, GameFilter.parseAppId(" 570 "))
         assertEquals(570, GameFilter.parseAppId("https://store.steampowered.com/app/570/Dota_2/"))
+        assertEquals(570, GameFilter.parseAppId("https://steamcommunity.com/app/570"))
         for (bad in listOf("", "0", "-5", "abc", "99999999999", "https://example.com/app/570")) {
             assertNull(bad, GameFilter.parseAppId(bad))
         }
@@ -112,7 +121,7 @@ class LogicTest {
     @Test fun `damaged library cache is tolerated`() {
         assertNull(LibraryCodec.decode(""))
         assertNull(LibraryCodec.decode("something else"))
-        assertEquals(1, LibraryCodec.decode("hourboost-library-2\t1\t2\n10\t5\t0\t0\t\tGood\nbroken\nx\t1\t1\t0\t\tBad")!!.games.size)
+        assertEquals(1, LibraryCodec.decode("hourboost-library-3\t1\t2\n10\t5\t0\t0\t\tGood\nbroken\nx\t1\t1\t0\t\tBad")!!.games.size)
     }
 
     @Test fun `backoff grows, stays within bounds and never overflows`() {

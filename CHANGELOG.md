@@ -8,6 +8,8 @@
   Steam sent the friends list, so every account with at least one friend or group was disconnected, reconnected and
   disconnected again, and the games never loaded. The release build had removed two constructors that the Steam
   library calls indirectly.
+- Free games such as Dota 2 are listed even when you have not played them yet, and so is every other unplayed game.
+- Search and "add" accept steamcommunity.com addresses as well as store addresses.
 - The selection count and "start idle" are now at the top, where the screen no longer cuts them off.
 
 ### Connection

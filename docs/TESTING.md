@@ -29,7 +29,7 @@ Size: about 4.4 MB for the release package and 22 MB for the debug package.
 ## To check on a phone with a real account
 
 1. Sign in with each Steam Guard method you use, including one wrong code.
-2. The game list matches Steam, including free games you have played.
+2. The game list matches Steam, including free games such as Dota 2 that you have not played.
 3. Idle one game, then several. Your Steam profile shows them, and playtime grows.
 4. Turn the screen off for an hour. Switch between Wi-Fi and mobile data. Use flight mode for a minute.
 5. Start a game on a computer. HourBoost pauses, does not interrupt it, and resumes about a minute after.

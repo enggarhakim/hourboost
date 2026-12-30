@@ -65,9 +65,9 @@
     <string name="remove_game">hapus</string>
     <string name="empty_search">Tidak ada game yang cocok.</string>
     <string name="empty_waiting">Game kamu tampil di sini setelah Steam mengirim daftarnya.</string>
-    <string name="empty_library">Steam tidak mencatat game dengan jam main di akun ini. Kamu bisa menambah game lewat App ID.</string>
+    <string name="empty_library">Steam tidak mencatat game di akun ini. Kamu bisa menambah game lewat App ID.</string>
     <string name="add_game">tambah lewat app id</string>
-    <string name="add_game_help">Masukkan App ID atau alamat halaman toko dari game yang kamu punya.</string>
+    <string name="add_game_help">Masukkan App ID atau alamat halaman Steam dari game yang kamu punya.</string>
     <string name="add_game_invalid">App ID ini tidak valid.</string>
     <string name="app_id">app id</string>
     <string name="add">tambah</string>
@@ -128,7 +128,7 @@
     <string name="accent_pink">merah muda</string>
     <string name="accent_violet">ungu</string>
     <string name="accent_mono">mono</string>
-    <string name="session_note">Penghitung waktu berjalan di ponsel ini. Hanya jam main di daftar yang berasal dari Steam. Urutan baru ditambahkan, gratis, dan berbayar juga menampilkan game yang belum pernah kamu mainkan.</string>
+    <string name="session_note">Penghitung waktu berjalan di ponsel ini. Hanya jam main di daftar yang berasal dari Steam.</string>
     <string name="notice_logon_refused">Steam menolak koneksi, jadi HourBoost berhenti mencoba. Alasannya tampil di atas. Perbarui aplikasi atau coba lagi nanti.</string>
     <string name="light_stopped">Lampu merah: tidak idle</string>
     <string name="light_waiting">Lampu kuning: menghubungkan atau menunggu</string>

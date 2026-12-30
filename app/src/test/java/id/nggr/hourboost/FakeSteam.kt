@@ -23,6 +23,7 @@ import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverL
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverLogin.CMsgClientHeartBeat
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverLogin.CMsgClientLogon
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesClientserverLogin.CMsgClientLogonResponse
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamclient.CPlayer_GetOwnedGames_Request
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesPlayerSteamclient.CPlayer_GetOwnedGames_Response
 import `in`.dragonbra.javasteam.steam.CMClient
 import java.io.ByteArrayOutputStream
@@ -61,6 +62,7 @@ class FakeSteam : AutoCloseable {
     val played = CopyOnWriteArrayList<List<Long>>()
     @Volatile var logonResult = EResult.OK
     @Volatile var heartbeatSeconds = 9
+    @Volatile var freeGamesAsked = false
 
     /** One friend and one group, which nearly every real account has. */
     @Volatile var friends = listOf(STEAM_ID + 1, 103582791429521412L)
@@ -183,10 +185,12 @@ class FakeSteam : AutoCloseable {
                 )
             "Authentication.PollAuthSessionStatus#1" -> CAuthentication_PollAuthSessionStatus_Response.newBuilder()
                 .setRefreshToken("refresh").setAccessToken("access").setAccountName("tester")
-            "Player.GetOwnedGames#1" -> CPlayer_GetOwnedGames_Response.newBuilder().setGameCount(2).apply {
+            "Player.GetOwnedGames#1" -> read(packet, CPlayer_GetOwnedGames_Request::class.java).let { asked ->
+                freeGamesAsked = asked.includeFreeSub
+                CPlayer_GetOwnedGames_Response.newBuilder().setGameCount(2).apply {
                 addGamesBuilder().setAppid(10).setName("Counter-Strike").setPlaytimeForever(600)
                 addGamesBuilder().setAppid(570).setName("Dota 2").setPlaytimeForever(90)
-            }
+            } }
             else -> return
         }
         val answer = message(EMsg.ServiceMethodResponse, body)

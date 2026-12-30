@@ -4,7 +4,7 @@ import id.nggr.hourboost.data.model.Game
 
 /** Stores the library as one line per game, with the title last because it is free text. */
 object LibraryCodec {
-    private const val HEADER = "hourboost-library-2"
+    private const val HEADER = "hourboost-library-3"
 
     class Snapshot(val steamId: Long, val savedAt: Long, val games: List<Game>)
 

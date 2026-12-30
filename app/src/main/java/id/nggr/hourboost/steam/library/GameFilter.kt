@@ -5,10 +5,6 @@ import id.nggr.hourboost.data.model.SortOrder
 
 object GameFilter {
 
-    /** Games with recorded playtime, or all of them for an order that is about ownership. */
-    fun visible(games: List<Game>, order: SortOrder): List<Game> =
-        if (order.showsUnplayed) games else games.filter { it.playtimeMinutes > 0 }
-
     /** Adds manually entered App IDs that Steam did not list, without duplicating those it did. */
     fun withManual(games: List<Game>, manualAppIds: Set<Int>): List<Game> {
         if (manualAppIds.isEmpty()) return games
@@ -19,9 +15,9 @@ object GameFilter {
         return games + extra
     }
 
-    /** Matches the title anywhere, or the App ID from its first digit. */
+    /** Matches the title anywhere, the App ID from its first digit, or the address of a game's page. */
     fun apply(games: List<Game>, query: String, order: SortOrder): List<Game> {
-        val text = query.trim()
+        val text = query.trim().let { if ('/' in it) parseAppId(it)?.toString() ?: it else it }
         val matching = if (text.isEmpty()) {
             games
         } else {
@@ -43,13 +39,13 @@ object GameFilter {
         )
     }
 
-    /** Accepts a plain App ID or a store page address. Returns null when there is no valid ID. */
+    /** Accepts a plain App ID or the address of a page in the store or the community. Returns null when there is no valid ID. */
     fun parseAppId(input: String): Int? {
         val text = input.trim()
         val digits = if (text.all { it in '0'..'9' }) {
             text
         } else {
-            Regex("store\\.steampowered\\.com/app/(\\d+)").find(text)?.groupValues?.get(1)
+            Regex("(?:store\\.steampowered|steamcommunity)\\.com/app/(\\d+)").find(text)?.groupValues?.get(1)
         }
         return digits?.toIntOrNull()?.takeIf { it > 0 }
     }

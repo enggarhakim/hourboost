@@ -15,12 +15,12 @@ data class Game(
     val addedManually: Boolean = false,
 )
 
-/** The order of the game list. Orders about ownership also show games without playtime. */
-enum class SortOrder(val showsUnplayed: Boolean) {
-    RECENTLY_PLAYED(false),
-    RECENTLY_ADDED(true),
-    FREE(true),
-    PAID(true),
-    PLAYTIME(false),
-    TITLE(false),
+/** The order of the game list, which always holds every game of the account. */
+enum class SortOrder {
+    RECENTLY_PLAYED,
+    RECENTLY_ADDED,
+    FREE,
+    PAID,
+    PLAYTIME,
+    TITLE,
 }

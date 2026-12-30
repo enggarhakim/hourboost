@@ -74,10 +74,10 @@
     <string name="remove_game">remove</string>
     <string name="empty_search">No game matches your search.</string>
     <string name="empty_waiting">Your games appear here once Steam has sent them.</string>
-    <string name="empty_library">Steam lists no games with playtime for this account. You can add a game by its App ID.</string>
+    <string name="empty_library">Steam lists no games for this account. You can add a game by its App ID.</string>
 
     <string name="add_game">add by app id</string>
-    <string name="add_game_help">Enter the App ID or the store page address of a game you own.</string>
+    <string name="add_game_help">Enter the App ID or the Steam page address of a game you own.</string>
     <string name="add_game_invalid">This is not a valid App ID.</string>
     <string name="app_id">app id</string>
     <string name="add">add</string>
@@ -150,7 +150,7 @@
     <string name="accent_pink">pink</string>
     <string name="accent_violet">violet</string>
     <string name="accent_mono">mono</string>
-    <string name="session_note">The timer runs on this phone. Only the playtime in the list comes from Steam. Recently added, free and paid also list games you have not played yet.</string>
+    <string name="session_note">The timer runs on this phone. Only the playtime in the list comes from Steam.</string>
 
     <string name="notice_logon_refused">Steam refuses the connection, so HourBoost stopped trying. The reason is shown above. Update the app or try again later.</string>
     <string name="light_stopped">Red light: not idling</string>

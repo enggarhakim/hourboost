@@ -24,6 +24,8 @@ internal class LibraryRequest(private val client: SteamClient) {
             .setSteamid(steamId.convertToUInt64())
             .setIncludeAppinfo(true)
             .setIncludePlayedFreeGames(true)
+            // Without this Steam leaves out free games such as Dota 2 that were not played yet.
+            .setIncludeFreeSub(true)
             .setSkipUnvettedApps(false)
             .build()
         val response = try {
@@ -34,7 +36,8 @@ internal class LibraryRequest(private val client: SteamClient) {
             throw IllegalStateException("Connection lost", e)
         }
         check(response.result == EResult.OK) { "GetOwnedGames returned ${response.result}" }
-        return response.body.gamesList.map { game ->
+        // Steam also lists a few unnamed entries that nobody could recognize.
+        return response.body.gamesList.filter { it.name.isNotBlank() || it.playtimeForever > 0 }.map { game ->
             Game(
                 appId = game.appid,
                 title = game.name.ifBlank { "App ${game.appid}" },

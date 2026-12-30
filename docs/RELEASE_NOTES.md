@@ -4,6 +4,7 @@
 
 **New**
 
+- Lists all your games, including free ones such as Dota 2 that you have not played yet
 - "Selected" and "start idle" are at the top of the screen
 - Status light: red is not idling, yellow is connecting, green is idling
 - Tap the version to update in the app or download from GitHub

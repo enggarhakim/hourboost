@@ -123,6 +123,7 @@ class SteamEndToEndTest {
             Phone(steam, StoredSession("tester", "refresh")).use { phone ->
                 phone.await("Library") { it.libraryUpdatedAt > 0 }
                 assertEquals("refresh", steam.logons.single().accessToken)
+                assertEquals("Free games are asked for", true, steam.freeGamesAsked)
             }
         }
     }
