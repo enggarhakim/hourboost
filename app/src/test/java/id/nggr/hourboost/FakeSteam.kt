@@ -10,6 +10,7 @@ import `in`.dragonbra.javasteam.enums.EMsg
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_AllowedConfirmation
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_BeginAuthSessionViaCredentials_Response
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_BeginAuthSessionViaQR_Response
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_GetPasswordRSAPublicKey_Response
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.CAuthentication_PollAuthSessionStatus_Response
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.EAuthSessionGuardType
@@ -67,6 +68,12 @@ class FakeSteam : AutoCloseable {
     @Volatile var logonResult = EResult.OK
     @Volatile var heartbeatSeconds = 9
     @Volatile var freeGamesAsked = false
+
+    /** Whether another device is playing on the account. */
+    @Volatile var playingElsewhere = false
+
+    /** How often the app has to ask before the sign-in is approved. */
+    @Volatile var pollsUntilApproved = 0
 
     /** Calls that get no answer the first time. */
     val lostOnce = CopyOnWriteArrayList<String>()
@@ -182,13 +189,17 @@ class FakeSteam : AutoCloseable {
         add(message(EMsg.ClientLicenseList, CMsgClientLicenseList.newBuilder().setEresult(1).apply {
             addLicensesBuilder().setPackageId(17).setTimeCreated(1_700_000_000)
         }).serialize())
-        add(message(EMsg.ClientPlayingSessionState, CMsgClientPlayingSessionState.newBuilder().setPlayingBlocked(false)).serialize())
+        add(message(EMsg.ClientPlayingSessionState, CMsgClientPlayingSessionState.newBuilder().setPlayingBlocked(playingElsewhere)).serialize())
         val raw = bundle.toByteArray()
         val packed = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(raw) } }.toByteArray()
         socket.reply(
             message(EMsg.Multi, CMsgMulti.newBuilder().setSizeUnzipped(raw.size).setMessageBody(ByteString.copyFrom(packed))),
         )
     }
+
+    fun reportPlaying(elsewhere: Boolean) = connections.last().reply(
+        message(EMsg.ClientPlayingSessionState, CMsgClientPlayingSessionState.newBuilder().setPlayingBlocked(elsewhere)),
+    )
 
     private fun onCall(socket: WebSocket, packet: PacketClientMsgProtobuf) {
         val name = header(packet).targetJobName
@@ -203,8 +214,16 @@ class FakeSteam : AutoCloseable {
                     CAuthentication_AllowedConfirmation.newBuilder()
                         .setConfirmationType(EAuthSessionGuardType.k_EAuthSessionGuardType_None),
                 )
-            "Authentication.PollAuthSessionStatus#1" -> CAuthentication_PollAuthSessionStatus_Response.newBuilder()
-                .setRefreshToken("refresh").setAccessToken("access").setAccountName("tester")
+            "Authentication.BeginAuthSessionViaQR#1" -> CAuthentication_BeginAuthSessionViaQR_Response.newBuilder()
+                .setClientId(1).setRequestId(ByteString.copyFromUtf8("r")).setInterval(0.1f)
+                .setChallengeUrl("https://s.team/q/1/first")
+            "Authentication.PollAuthSessionStatus#1" -> CAuthentication_PollAuthSessionStatus_Response.newBuilder().apply {
+                if (pollsUntilApproved-- > 0) {
+                    setNewChallengeUrl("https://s.team/q/1/second")
+                } else {
+                    setRefreshToken("refresh").setAccessToken("access").setAccountName("tester")
+                }
+            }
             "Player.GetOwnedGames#1" -> read(packet, CPlayer_GetOwnedGames_Request::class.java).let { asked ->
                 freeGamesAsked = asked.includeFreeSub
                 CPlayer_GetOwnedGames_Response.newBuilder().setGameCount(2).apply {

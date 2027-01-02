@@ -80,6 +80,21 @@ class SteamEndToEndTest {
         }
     }
 
+    @Test fun `sign-in with a QR code follows the changing address and needs no name`() {
+        FakeSteam().use { steam ->
+            steam.pollsUntilApproved = 2
+            Phone(steam).use { phone ->
+                phone.await("Start") { it.status == ConnectionStatus.SIGNED_OUT }
+                phone.manager.signInWithQr(remember = true)
+                phone.await("First code") { it.qrUrl == "https://s.team/q/1/first" }
+                phone.await("New code") { it.qrUrl == "https://s.team/q/1/second" }
+                phone.await("Library") { it.libraryUpdatedAt > 0 }
+                assertEquals("refresh", steam.logons.single().accessToken)
+                assertEquals("tester", steam.logons.single().accountName)
+            }
+        }
+    }
+
     /**
      * Version 1.0.0 lost the connection to this message, because the shrunk app could not create
      * JavaSteam's entries for friends. No code of the app needs them, so nothing may read it.
@@ -92,6 +107,32 @@ class SteamEndToEndTest {
                 assertEquals(ConnectionStatus.ONLINE, phone.manager.state.value.status)
                 assertEquals(1, steam.connections.size)
                 assertEquals(false, EMsg.ClientRequestFriendData in steam.received)
+            }
+        }
+    }
+
+    /** JavaSteam 1.8.0 drops these reports, so up to version 2.2.0 HourBoost never saw them. */
+    @Test fun `a game on another device is noticed and never interrupted`() {
+        FakeSteam().use { steam ->
+            steam.playingElsewhere = true
+            Phone(steam, StoredSession("tester", "refresh")).use { phone ->
+                phone.await("Library") { it.libraryUpdatedAt > 0 }
+                phone.manager.startIdle(listOf(570))
+                phone.await("Pause") { it.idle.phase == IdlePhase.BLOCKED }
+                Thread.sleep(500)
+                assertEquals(emptyList<List<Long>>(), steam.played.toList())
+            }
+        }
+    }
+
+    @Test fun `a game that starts on another device pauses idling`() {
+        FakeSteam().use { steam ->
+            Phone(steam, StoredSession("tester", "refresh")).use { phone ->
+                phone.await("Library") { it.libraryUpdatedAt > 0 }
+                phone.manager.startIdle(listOf(570))
+                phone.await("Idling") { it.idle.phase == IdlePhase.RUNNING }
+                steam.reportPlaying(elsewhere = true)
+                phone.await("Pause") { it.idle.phase == IdlePhase.BLOCKED }
             }
         }
     }

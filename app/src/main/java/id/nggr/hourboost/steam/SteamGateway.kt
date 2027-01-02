@@ -22,6 +22,12 @@ interface SteamGateway {
     /** Runs a password sign-in on the current connection. Throws [SignInException] on failure. */
     suspend fun signIn(request: SignInRequest, guard: GuardPrompt): SignInTokens
 
+    /**
+     * Runs a sign-in that is approved in the Steam app. [show] gets the address for the QR code, and
+     * a new one whenever Steam replaces it. Throws [SignInException] on failure.
+     */
+    suspend fun signInWithQr(show: (url: String) -> Unit): SignInTokens
+
     fun logOn(accountName: String, refreshToken: String)
 
     /** Tells Steam that the session is over, then drops the connection. */

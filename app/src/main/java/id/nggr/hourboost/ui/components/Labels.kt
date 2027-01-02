@@ -26,6 +26,7 @@ fun statusText(status: ConnectionStatus): Int = when (status) {
 @StringRes
 fun noticeText(notice: Notice): Int = when (notice) {
     Notice.IDLE_LIMIT_REACHED -> R.string.notice_limit
+    Notice.TARGET_REACHED -> R.string.notice_target
     Notice.SESSION_EXPIRED -> R.string.notice_expired
     Notice.SESSION_REPLACED -> R.string.notice_replaced
     Notice.CONNECTION_LOST -> R.string.notice_connection_lost

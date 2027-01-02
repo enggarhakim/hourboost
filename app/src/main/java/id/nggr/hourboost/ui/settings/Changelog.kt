@@ -20,6 +20,7 @@ class VersionChanges(val version: String, @param:ArrayRes val changes: Int)
 
 /** What changed in each version, newest first. CHANGELOG.md has the long form. */
 val CHANGELOG = listOf(
+    VersionChanges("2.3.0", R.array.changes_2_3_0),
     VersionChanges("2.2.0", R.array.changes_2_2_0),
     VersionChanges("2.1.0", R.array.changes_2_1_0),
     VersionChanges("2.0.0", R.array.changes_2_0_0),

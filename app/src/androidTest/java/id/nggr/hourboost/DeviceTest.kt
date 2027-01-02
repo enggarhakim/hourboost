@@ -148,6 +148,10 @@ class DeviceTest {
             )
         }
 
+        activity.show("03-qr") {
+            Login(signedOut.copy(status = ConnectionStatus.SIGNING_IN, qrUrl = "https://s.team/q/1/1234567890123456789"))
+        }
+
         // A second graph with sample files. It is never shown to the user, so it does not connect.
         EncryptedSessionStorage(File(context.noBackupFilesDir, "session.bin"), KeystoreCipher(), graph.log)
             .save(StoredSession("sample_account", "sample-token", 1L, "Sample player"))
@@ -172,6 +176,7 @@ class DeviceTest {
         val model = HomeViewModel(sample)
         Thread.sleep(500)
         listOf(1, 2, 3).forEach(model::toggle)
+        runBlocking { sample.settings.setTarget(2, 600) }
         activity.show("04-home") { Home(loaded, model) }
         val idling = loaded.copy(
             status = ConnectionStatus.ONLINE,
@@ -221,7 +226,7 @@ class DeviceTest {
     }
 
     @Composable
-    private fun Login(state: SteamState) = LoginScreen(state, AppSettings(), { _, _, _ -> }, {}, {}, {}, {}, {}, {}, {})
+    private fun Login(state: SteamState) = LoginScreen(state, AppSettings(), { _, _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Home(state: SteamState, model: HomeViewModel) = HomeScreen(state, model, {}, {}, {}, {}, {})

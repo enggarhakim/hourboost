@@ -10,6 +10,7 @@ import id.nggr.hourboost.steam.LogOnFailure
 import id.nggr.hourboost.steam.SignInError
 import id.nggr.hourboost.steam.SignInException
 import id.nggr.hourboost.steam.SignInRequest
+import id.nggr.hourboost.steam.SignInTokens
 import id.nggr.hourboost.steam.SteamEvent
 import id.nggr.hourboost.steam.SteamGateway
 import id.nggr.hourboost.steam.authentication.RefreshToken
@@ -73,11 +74,14 @@ class SteamSessionManager(
     private var failures = 0
     private var refusals = 0
     private var connectedNetwork: Long? = null
-    private var pendingSignIn: SignInRequest? = null
+    private var pendingSignIn: PendingSignIn? = null
     private var guardCodes: Channel<String>? = null
     private var uiVisible = false
 
     private var playingElsewhere = false
+
+    /** Whether Steam has said on this connection if another device is playing. */
+    private var occupancyKnown = false
     private var cooldownUntil = 0L
     private var lastReplacedAt: Long? = null
     private var lastLibraryFetchAt: Long? = null
@@ -89,8 +93,13 @@ class SteamSessionManager(
     private var backgroundJob: Job? = null
     private var resumeJob: Job? = null
     private var limitJob: Job? = null
+    private var targetJob: Job? = null
     private var checkpointJob: Job? = null
     private var libraryJob: Job? = null
+
+    /** Time idled per game in this session that the playtime from Steam does not contain yet. */
+    private val uncounted = mutableMapOf<Int, Long>()
+    private var creditedUntil = 0L
 
     private val prefs: AppSettings get() = settings.settings.value
 
@@ -124,6 +133,9 @@ class SteamSessionManager(
                     .collect { scheduleLimit() }
             }
             launch {
+                settings.settings.map { it.targetHours }.distinctUntilChanged().collect { applyTargets() }
+            }
+            launch {
                 settings.settings.map { it.showOnSteam }.distinctUntilChanged().drop(1).collect { show ->
                     if (_state.value.status == ConnectionStatus.ONLINE) gateway.setOnline(show)
                 }
@@ -140,7 +152,20 @@ class SteamSessionManager(
         }
         redactor.protect(name)
         rememberSession = remember
-        pendingSignIn = SignInRequest(name, password, guardData = null, rememberSession = remember)
+        beginSignIn(
+            PendingSignIn.Password(SignInRequest(name, password, guardData = null, rememberSession = remember)),
+        )
+    }
+
+    /** Signs in with a QR code that the user scans or opens in the Steam app. */
+    fun signInWithQr(remember: Boolean) = command {
+        if (session != null || signInJob?.isActive == true || pendingSignIn != null) return@command
+        rememberSession = remember
+        beginSignIn(PendingSignIn.Qr)
+    }
+
+    private fun beginSignIn(request: PendingSignIn) {
+        pendingSignIn = request
         failures = 0
         cooldownUntil = 0L
         _state.update {
@@ -171,9 +196,9 @@ class SteamSessionManager(
         if (idle.isRequested) {
             // Changing the games keeps the timer running.
             setIdle(idle.copy(appIds = games))
-            if (idle.phase == IdlePhase.RUNNING) gateway.setGamesPlayed(games)
-            saveCheckpoint()
             log.add(TAG, "Idle games changed, now ${games.size}")
+            if (idle.phase == IdlePhase.RUNNING) playNow()
+            saveCheckpoint()
         } else {
             log.add(TAG, "Idle requested for ${games.size} games")
             beginIdle(games, elapsed = 0L)
@@ -276,6 +301,7 @@ class SteamSessionManager(
         }
 
         attempt++
+        occupancyKnown = false
         connectedNetwork = currentNetwork
         if (_state.value.status != ConnectionStatus.SIGNING_IN) {
             setStatus(
@@ -427,7 +453,7 @@ class SteamSessionManager(
             pauseIdle(IdlePhase.BLOCKED)
             resumeWhenFree(BLOCK_RELEASE_MILLIS)
         } else if (_state.value.idle.isRequested) {
-            resumeWhenFree(LOGON_SETTLE_MILLIS)
+            playWhenKnownFree()
         }
         val age = clock.wallMillis() - _state.value.libraryUpdatedAt
         if (_library.value.isEmpty() || age !in 0..LIBRARY_MAX_AGE_MILLIS) loadLibrary()
@@ -497,7 +523,7 @@ class SteamSessionManager(
 
     // region Sign-in
 
-    private fun runSignIn(request: SignInRequest) {
+    private fun runSignIn(request: PendingSignIn) {
         attemptTimeoutJob?.cancel()
         pendingSignIn = null
         val codes = Channel<String>(Channel.CONFLATED)
@@ -511,9 +537,14 @@ class SteamSessionManager(
         }
         signInJob = scope.launch {
             try {
-                val tokens = gateway.signIn(request, prompt)
+                val tokens = when (request) {
+                    is PendingSignIn.Password -> gateway.signIn(request.details, prompt)
+                    PendingSignIn.Qr -> gateway.signInWithQr { url ->
+                        if (guardCodes === codes) _state.update { it.copy(qrUrl = url) }
+                    }
+                }
                 val stored = StoredSession(
-                    accountName = tokens.accountName.ifEmpty { request.username },
+                    accountName = nameOf(request, tokens),
                     refreshToken = tokens.refreshToken,
                     guardData = tokens.guardData,
                 )
@@ -526,10 +557,11 @@ class SteamSessionManager(
                         status = ConnectionStatus.CONNECTING,
                         account = Account(stored.accountName, null),
                         guard = null,
+                        qrUrl = null,
                         libraryUpdatedAt = 0L,
                     )
                 }
-                log.add(TAG, "Password sign-in accepted")
+                log.add(TAG, "Sign-in accepted")
                 gateway.logOn(stored.accountName, stored.refreshToken)
                 val thisAttempt = attempt
                 attemptTimeoutJob = scope.launch {
@@ -547,6 +579,11 @@ class SteamSessionManager(
         }
     }
 
+    /** The logon needs the account name, and with a QR code only Steam can tell it. */
+    private fun nameOf(request: PendingSignIn, tokens: SignInTokens): String = tokens.accountName.ifEmpty {
+        (request as? PendingSignIn.Password)?.details?.username ?: throw SignInException(SignInError.UNKNOWN)
+    }
+
     /** Ends a sign-in. A null [error] means that the user cancelled it. */
     private fun failSignIn(error: SignInError?) {
         log.add(TAG, "Sign-in ended: ${error ?: "cancelled"}")
@@ -558,7 +595,7 @@ class SteamSessionManager(
         attempt++
         gateway.disconnect()
         _state.update {
-            it.copy(status = ConnectionStatus.SIGNED_OUT, guard = null, signInError = error)
+            it.copy(status = ConnectionStatus.SIGNED_OUT, guard = null, qrUrl = null, signInError = error)
         }
         job?.cancel() // Last, because this function may be running inside that job.
     }
@@ -571,6 +608,8 @@ class SteamSessionManager(
         cancelConnectionJobs()
         limitJob?.cancel()
         checkpointJob?.cancel()
+        targetJob?.cancel()
+        uncounted.clear()
         attempt++
         gateway.logOff()
         session = null
@@ -628,6 +667,7 @@ class SteamSessionManager(
     // region Idling
 
     private fun beginIdle(games: List<Int>, elapsed: Long) {
+        uncounted.clear() // Steam has counted the last session by now.
         setIdle(IdleState(IdlePhase.RECOVERING, games, accumulatedMillis = elapsed))
         _state.update { it.copy(notice = null) }
         saveCheckpoint()
@@ -636,7 +676,7 @@ class SteamSessionManager(
                 // Not pauseIdle, which would cancel a resume that is already scheduled.
                 setIdle(_state.value.idle.moveTo(IdlePhase.BLOCKED, clock.monotonicMillis()))
             } else {
-                playNow()
+                playWhenKnownFree()
             }
 
             ConnectionStatus.OFFLINE -> openConnection()
@@ -644,13 +684,30 @@ class SteamSessionManager(
         }
     }
 
+    /**
+     * Steam reports after each logon whether another device is playing. Nothing is sent before that
+     * report, however slow it is, because it would interrupt the other device. The wait has an end
+     * in case Steam ever stops sending the report.
+     */
+    private fun playWhenKnownFree() {
+        if (occupancyKnown) playNow() else resumeWhenFree(REPORT_TIMEOUT_MILLIS)
+    }
+
     private fun playNow() {
         val idle = _state.value.idle
         if (!idle.isRequested || _state.value.status != ConnectionStatus.ONLINE) return
-        gateway.setGamesPlayed(idle.appIds)
-        setIdle(idle.moveTo(IdlePhase.RUNNING, clock.monotonicMillis()))
-        log.add(TAG, "Idling ${idle.appIds.size} games")
+        val games = idle.appIds.filterNot(::isTargetReached)
+        if (games.isEmpty()) {
+            endIdle(Notice.TARGET_REACHED)
+            return
+        }
+        gateway.setGamesPlayed(games)
+        setIdle(idle.copy(appIds = games).moveTo(IdlePhase.RUNNING, clock.monotonicMillis()))
+        log.add(TAG, "Idling ${games.size} games")
         scheduleLimit()
+        scheduleTargets()
+        // Targets are measured from the playtime that Steam knows, so it should be a recent one.
+        if (games.any { it in prefs.targetHours }) loadLibrary()
         checkpointJob?.cancel()
         checkpointJob = scope.launch {
             while (true) {
@@ -666,6 +723,7 @@ class SteamSessionManager(
         val idle = _state.value.idle
         if (!idle.isRequested || idle.phase == phase) return
         limitJob?.cancel()
+        targetJob?.cancel()
         checkpointJob?.cancel()
         setIdle(idle.moveTo(phase, clock.monotonicMillis()))
         saveCheckpoint()
@@ -673,6 +731,7 @@ class SteamSessionManager(
 
     private fun endIdle(notice: Notice?) {
         limitJob?.cancel()
+        targetJob?.cancel()
         checkpointJob?.cancel()
         val idle = _state.value.idle
         if (idle.isRequested) {
@@ -697,6 +756,8 @@ class SteamSessionManager(
     }
 
     private fun onPlayingElsewhere(blocked: Boolean) {
+        val firstReport = !occupancyKnown
+        occupancyKnown = true
         if (blocked) {
             if (playingElsewhere && resumeJob?.isActive != true) return // Steam repeats itself.
             playingElsewhere = true
@@ -705,6 +766,9 @@ class SteamSessionManager(
         } else if (playingElsewhere) {
             log.add(TAG, "The other device stopped playing")
             resumeWhenFree(BLOCK_RELEASE_MILLIS)
+        } else if (firstReport && _state.value.idle.phase == IdlePhase.RECOVERING) {
+            resumeJob?.cancel()
+            playNow()
         }
     }
 
@@ -714,6 +778,7 @@ class SteamSessionManager(
         resumeJob = scope.launch {
             delay(delayMillis)
             playingElsewhere = false
+            occupancyKnown = true
             playNow()
         }
     }
@@ -730,7 +795,74 @@ class SteamSessionManager(
         }
     }
 
-    private fun setIdle(idle: IdleState) = _state.update { it.copy(idle = idle) }
+    /** Time left until [appId] has the playtime the user wants, or null without a target. */
+    private fun untilTarget(appId: Int): Long? {
+        val hours = prefs.targetHours[appId] ?: return null
+        val game = _library.value.firstOrNull { it.appId == appId } ?: return null
+        return hours * 3_600_000L - game.playtimeMinutes * 60_000L - (uncounted[appId] ?: 0L)
+    }
+
+    private fun isTargetReached(appId: Int): Boolean {
+        creditIdledTime()
+        return untilTarget(appId)?.let { it <= 0 } ?: false
+    }
+
+    private fun scheduleTargets() {
+        targetJob?.cancel()
+        val idle = _state.value.idle
+        if (idle.phase != IdlePhase.RUNNING) return
+        creditIdledTime()
+        val next = idle.appIds.mapNotNull(::untilTarget).minOrNull() ?: return
+        targetJob = scope.launch {
+            delay(next.coerceAtLeast(0L))
+            targetJob = null // This job is about to finish, so ending the session must not cancel it.
+            applyTargets()
+        }
+    }
+
+    /** Takes out the games that have reached their target and goes on with the others. */
+    private fun applyTargets() {
+        val idle = _state.value.idle
+        if (idle.phase != IdlePhase.RUNNING) return
+        val games = idle.appIds.filterNot(::isTargetReached)
+        when {
+            games.isEmpty() -> endIdle(Notice.TARGET_REACHED)
+            games.size == idle.appIds.size -> scheduleTargets()
+            else -> {
+                log.add(TAG, "Target reached by ${idle.appIds.size - games.size} games")
+                setIdle(idle.copy(appIds = games))
+                gateway.setGamesPlayed(games)
+                saveCheckpoint()
+                scheduleTargets()
+            }
+        }
+    }
+
+    /** Adds the time since the last call to every game that was idled during it. */
+    private fun creditIdledTime() {
+        val now = clock.monotonicMillis()
+        val idle = _state.value.idle
+        if (idle.phase == IdlePhase.RUNNING) {
+            for (appId in idle.appIds) uncounted.merge(appId, now - creditedUntil, Long::plus)
+        }
+        creditedUntil = now
+    }
+
+    /** Steam counts a running session with a delay, so only what it has added by now is taken off. */
+    private fun settleUncounted(before: List<Game>, after: List<Game>) {
+        creditIdledTime()
+        val old = before.associate { it.appId to it.playtimeMinutes }
+        for (game in after) {
+            val idled = uncounted[game.appId] ?: continue
+            val counted = (game.playtimeMinutes - (old[game.appId] ?: 0)) * 60_000L
+            uncounted[game.appId] = (idled - counted).coerceAtLeast(0L)
+        }
+    }
+
+    private fun setIdle(idle: IdleState) {
+        creditIdledTime()
+        _state.update { it.copy(idle = idle) }
+    }
 
     private fun saveCheckpoint() {
         val idle = _state.value.idle
@@ -756,8 +888,10 @@ class SteamSessionManager(
             try {
                 val games = withKnownOwnership(gateway.fetchLibrary())
                 val savedAt = clock.wallMillis()
+                settleUncounted(before = _library.value, after = games)
                 _library.value = games
                 _state.update { it.copy(libraryUpdatedAt = savedAt) }
+                applyTargets()
                 log.add(TAG, "Library loaded, ${games.size} games")
                 val stored = session
                 if (stored != null && rememberSession) {
@@ -787,13 +921,18 @@ class SteamSessionManager(
 
     private fun setStatus(status: ConnectionStatus) = _state.update { it.copy(status = status) }
 
+    private sealed interface PendingSignIn {
+        class Password(val details: SignInRequest) : PendingSignIn
+        data object Qr : PendingSignIn
+    }
+
     private companion object {
         const val TAG = "session"
         const val ATTEMPT_TIMEOUT_MILLIS = 45_000L
         const val MAX_REFUSALS = 3
         const val STABLE_AFTER_MILLIS = 60_000L
         const val BACKGROUND_GRACE_MILLIS = 60_000L
-        const val LOGON_SETTLE_MILLIS = 3_000L
+        const val REPORT_TIMEOUT_MILLIS = 15_000L
         const val BLOCK_RELEASE_MILLIS = 60_000L
         const val REPLACED_WINDOW_MILLIS = 60 * 60_000L
         const val CHECKPOINT_MILLIS = 5 * 60_000L

@@ -78,6 +78,13 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
 
     suspend fun setSelected(appIds: Set<Int>) = write { it[SELECTED] = appIds.joinToString(",") }
 
+    /** Zero [hours] removes the target. */
+    suspend fun setTarget(appId: Int, hours: Int) = write { values ->
+        val targets = parseTargets(values[TARGETS]) - appId
+        val changed = if (hours > 0) targets + (appId to hours) else targets
+        values[TARGETS] = changed.entries.joinToString(",") { "${it.key}:${it.value}" }
+    }
+
     suspend fun setManual(appIds: Set<Int>) = write { it[MANUAL] = appIds.joinToString(",") }
 
     suspend fun addManualTitles(titles: Map<Int, String>) = write { values ->
@@ -109,6 +116,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         it.remove(SELECTED)
         it.remove(MANUAL)
         it.remove(MANUAL_TITLES)
+        it.remove(TARGETS)
     }
 
     private suspend fun write(change: (MutablePreferences) -> Unit) {
@@ -131,12 +139,19 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         showOnSteam = values[SHOW] ?: true,
         idleLimitMinutes = values[LIMIT] ?: 0,
         selectedAppIds = parseIds(values[SELECTED]).toSet(),
+        targetHours = parseTargets(values[TARGETS]),
         manualAppIds = parseIds(values[MANUAL]).toSet(),
         manualTitles = parseTitles(values[MANUAL_TITLES]),
     )
 
     private fun parseIds(text: String?): List<Int> =
         text?.split(',')?.mapNotNull { it.toIntOrNull() }?.filter { it > 0 }.orEmpty()
+
+    private fun parseTargets(text: String?): Map<Int, Int> = text?.split(',').orEmpty().mapNotNull { entry ->
+        val appId = entry.substringBefore(':').toIntOrNull()
+        val hours = entry.substringAfter(':', "").toIntOrNull()
+        if (appId != null && hours != null && hours > 0) appId to hours else null
+    }.toMap()
 
     private fun parseTitles(text: String?): Map<Int, String> = text?.lines().orEmpty().mapNotNull { line ->
         line.substringBefore('\t').toIntOrNull()?.let { it to line.substringAfter('\t') }
@@ -155,6 +170,7 @@ class SettingsRepository(context: Context, scope: CoroutineScope) : SettingsSour
         val SHOW = booleanPreferencesKey("show_on_steam")
         val LIMIT = intPreferencesKey("idle_limit_minutes")
         val SELECTED = stringPreferencesKey("selected_app_ids")
+        val TARGETS = stringPreferencesKey("target_hours")
         val MANUAL = stringPreferencesKey("manual_app_ids")
         val MANUAL_TITLES = stringPreferencesKey("manual_titles")
         val IDLE_GAMES = stringPreferencesKey("idle_app_ids")

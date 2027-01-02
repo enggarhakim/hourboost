@@ -42,7 +42,11 @@ Steam sends after the logon (`LicenseListCallback`, with dates) with the package
 
 **Conflicts.** JavaSteam documents that sending games while another client plays leads to a logoff
 with `LoggedInElsewhere`. HourBoost pauses, never calls `kickPlayingSession`, and resumes 60 seconds
-after the other device stops. If the session is replaced twice within an hour it gives up, as
+after the other device stops. After every logon it waits for Steam's `PlayingSessionStateCallback` before it
+sends any game, as ArchiSteamFarm does since November 2026 (commit 949285ff). Up to version 2.2.0 it waited for
+three seconds instead, which a slow report could outlast. JavaSteam 1.8.0 (and its code of 31 December 2026) never
+delivers that callback: `EMsg.from(9600)` returns `ClientConcurrentSessionsBase`, which has the same number and comes
+first. `PlayingReports` reads the message in its place. If the session is replaced twice within an hour it gives up, as
 ArchiSteamFarm does.
 
 **Own WebSocket transport.** In JavaSteam 1.8.0 `TcpConnection` polls its socket every 100 ms, and
@@ -78,6 +82,15 @@ partial wake lock is held during a session. It is released while there is no net
 
 **Build versions.** AGP 8.13.2 with API 36, Kotlin 2.2.21, and the library versions JavaSteam 1.8.0 was
 built with. AGP 9.5 and API 37 exist, but moving to them is a separate step that needs a device test.
+
+**ArchiSteamFarm checked again on 2 January 2027** (a868f16, 44 commits later). The logic that HourBoost follows did
+not change. Steam has removed its TCP and UDP servers, so ArchiSteamFarm dropped them. HourBoost only uses WebSocket.
+
+**QR sign-in.** JavaSteam's `beginAuthSessionViaQR` returns an address that ZXing draws as a code. Steam replaces the
+address while it waits, and each new one is shown.
+
+**Target hours.** Steam counts a running session with a delay, so the app adds the time it idled since then to the
+playtime Steam reported, and takes off what Steam has added at each refresh.
 
 ## Licences
 

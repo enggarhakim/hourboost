@@ -12,6 +12,10 @@
     <string name="hide_password">tutup</string>
     <string name="remember_session">ingat sesi ini</string>
     <string name="sign_in">masuk</string>
+    <string name="sign_in_qr">kode qr</string>
+    <string name="qr_title">masuk dengan kode qr</string>
+    <string name="qr_help">Pindai kode ini dengan aplikasi Steam di ponsel lain. Aplikasi Steam ada di ponsel ini? Ketuk \"buka di steam\".</string>
+    <string name="qr_open">buka di steam</string>
     <string name="cancel">batal</string>
     <string name="guard_title">steam guard</string>
     <string name="guard_email">Masukkan kode yang dikirim Steam ke emailmu.</string>
@@ -41,6 +45,7 @@
     <string name="status_cooling_down">menunggu batas percobaan masuk Steam</string>
     <string name="status_online">terhubung</string>
     <string name="notice_limit">Idle berhenti karena batas waktu tercapai.</string>
+    <string name="notice_target">Idle berhenti karena semua game sudah mencapai target jam.</string>
     <string name="notice_expired">Sesi Steam sudah berakhir. Silakan masuk lagi.</string>
     <string name="notice_replaced">Aplikasi lain terus mengambil alih sesi Steam ini, jadi HourBoost berhenti.</string>
     <string name="notice_connection_lost">Koneksi ke Steam terputus, jadi idle berhenti.</string>
@@ -63,6 +68,12 @@
     <string name="sort_free">gratis</string>
     <string name="sort_paid">berbayar</string>
     <string name="game_idling">Sedang idle</string>
+    <string name="target">target</string>
+    <string name="target_hours">ke %1$d jam</string>
+    <string name="target_title">target jam</string>
+    <string name="target_help">Idle game ini berhenti saat total jam mainnya di Steam mencapai angka ini. Sekarang %1$s. Kosongkan kalau tidak perlu target.</string>
+    <string name="target_too_low">Jam main game ini sudah mencapai angka itu. Masukkan angka yang lebih besar.</string>
+    <string name="save">simpan</string>
     <string name="remove_game">hapus</string>
     <string name="empty_search">Tidak ada game yang cocok.</string>
     <string name="empty_waiting">Game kamu tampil di sini setelah Steam mengirim daftarnya.</string>
@@ -163,6 +174,11 @@
     <string name="update_other_key">Paket ini ditandatangani dengan kunci lain, jadi Android tidak bisa memasangnya di atas versi ini. Unduh dari GitHub, copot HourBoost, lalu pasang yang baru.</string>
     <string name="changelog">riwayat perubahan</string>
     <string name="update_new_in">Baru di %1$s</string>
+    <string-array name="changes_2_3_0">
+        <item>Diperbaiki: laporan Steam bahwa kamu sedang bermain di perangkat lain tidak terbaca. HourBoost kini menunggu laporan itu sebelum idle.</item>
+        <item>Masuk dengan kode QR, tanpa mengetik kata sandi.</item>
+        <item>Target jam per game. Game berhenti saat mencapai targetnya, yang lain tetap berjalan.</item>
+    </string-array>
     <string-array name="changes_2_2_0">
         <item>Daftar dan judul game diminta ulang kalau jawaban Steam hilang di jalan, bukan langsung menampilkan galat.</item>
     </string-array>
@@ -215,6 +231,7 @@
     <string name="source_network">Koneksi terenkripsi ke Steam dan GitHub</string>
     <string name="source_protobuf">Membaca dan menulis pesan Steam</string>
     <string name="source_crypto">Mengenkripsi kata sandi untuk Steam</string>
+    <string name="source_qr">Menggambar kode QR untuk masuk</string>
     <string name="source_support">Dipakai oleh pustaka di atas</string>
     <string name="source_font">Jenis huruf aplikasi</string>
     <string name="source_logo">Digambar untuk HourBoost: jam analog, tanda plus, dan pengendali game</string>

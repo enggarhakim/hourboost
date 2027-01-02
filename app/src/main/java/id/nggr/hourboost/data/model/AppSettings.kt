@@ -14,6 +14,8 @@ data class AppSettings(
     val showOnSteam: Boolean = true,
     /** 0 means no limit. */
     val idleLimitMinutes: Int = 0,
+    /** The total playtime in hours at which a game stops idling, by App ID. */
+    val targetHours: Map<Int, Int> = emptyMap(),
     val selectedAppIds: Set<Int> = emptySet(),
     val manualAppIds: Set<Int> = emptySet(),
     /** Titles of the games in [manualAppIds], as far as Steam has told them. */

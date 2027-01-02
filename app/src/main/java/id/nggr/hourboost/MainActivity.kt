@@ -161,6 +161,11 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.HOME
                     session.signIn(name, password, remember)
                 },
+                onSignInWithQr = { remember ->
+                    screen = Screen.HOME
+                    session.signInWithQr(remember)
+                },
+                onOpenPage = ::openPage,
                 onSubmitCode = session::submitGuardCode,
                 onCancel = session::cancelSignIn,
                 onDismissNotice = session::dismissNotice,

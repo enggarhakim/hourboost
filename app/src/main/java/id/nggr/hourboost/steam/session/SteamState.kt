@@ -22,6 +22,9 @@ enum class ConnectionStatus {
 /** Something the user should know about, shown until dismissed. */
 enum class Notice {
     IDLE_LIMIT_REACHED,
+
+    /** Every idled game has the playtime that the user wanted. */
+    TARGET_REACHED,
     SESSION_EXPIRED,
     SESSION_REPLACED,
     CONNECTION_LOST,
@@ -38,6 +41,8 @@ data class SteamState(
     val status: ConnectionStatus = ConnectionStatus.LOADING,
     val account: Account? = null,
     val guard: GuardChallenge? = null,
+    /** The address to show as a QR code during a sign-in. Steam replaces it now and then. */
+    val qrUrl: String? = null,
     val signInError: SignInError? = null,
     val idle: IdleState = IdleState(),
     val libraryLoading: Boolean = false,

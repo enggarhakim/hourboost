@@ -1,5 +1,14 @@
 # Riwayat perubahan
 
+## 2.3.0
+
+- **HourBoost kini benar-benar tahu saat kamu bermain di perangkat lain.** Pustaka Steam yang dipakai aplikasi
+  membuang laporan itu, jadi sebelumnya game di komputer bisa terganggu. Idle kini menunggu laporan itu sebelum mulai.
+  Kalau Steam tidak mengirim kabar sama sekali, idle dimulai setelah 15 detik.
+- Masuk dengan kode QR: pindai dengan aplikasi Steam di ponsel lain, atau buka langsung di aplikasi Steam.
+- Target jam per game: ketuk "target" di samping game yang dipilih. Game berhenti saat total jam mainnya mencapai
+  target, dan game lain tetap berjalan.
+
 ## 2.2.0
 
 - Kalau Steam tidak menjawab permintaan daftar game, detail lisensi, atau judul padahal koneksinya baik, aplikasi

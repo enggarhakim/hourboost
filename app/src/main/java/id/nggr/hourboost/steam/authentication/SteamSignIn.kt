@@ -10,9 +10,11 @@ import id.nggr.hourboost.steam.connection.SteamResults
 import `in`.dragonbra.javasteam.enums.EResult
 import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.EAuthSessionGuardType
 import `in`.dragonbra.javasteam.steam.authentication.AuthPollResult
+import `in`.dragonbra.javasteam.steam.authentication.AuthSession
 import `in`.dragonbra.javasteam.steam.authentication.AuthSessionDetails
 import `in`.dragonbra.javasteam.steam.authentication.AuthenticationException
 import `in`.dragonbra.javasteam.steam.authentication.CredentialsAuthSession
+import `in`.dragonbra.javasteam.steam.authentication.IChallengeUrlChanged
 import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
 import `in`.dragonbra.javasteam.steam.steamclient.AsyncJobFailedException
 import kotlin.coroutines.cancellation.CancellationException
@@ -29,7 +31,7 @@ import kotlinx.coroutines.launch
  */
 internal class SteamSignIn(private val client: SteamClient) {
 
-    suspend fun run(request: SignInRequest, prompt: GuardPrompt): SignInTokens = try {
+    suspend fun run(request: SignInRequest, prompt: GuardPrompt): SignInTokens = translatingErrors {
         val details = AuthSessionDetails().apply {
             username = request.username
             password = request.password
@@ -38,8 +40,22 @@ internal class SteamSignIn(private val client: SteamClient) {
         }
         val session = client.authentication.beginAuthSessionViaCredentials(details).await()
         details.password = null
-        val result = resolveGuard(session, prompt)
-        SignInTokens(result.accountName, result.refreshToken, result.newGuardData?.ifEmpty { null })
+        resolveGuard(session, prompt).toTokens()
+    }
+
+    /** The QR code stands for an address of Steam. Whoever opens it in the Steam app can approve. */
+    suspend fun runWithQr(show: (url: String) -> Unit): SignInTokens = translatingErrors {
+        val session = client.authentication.beginAuthSessionViaQR(AuthSessionDetails()).await()
+        show(session.challengeUrl)
+        session.challengeUrlChanged = IChallengeUrlChanged { show(session.challengeUrl) }
+        poll(session).toTokens()
+    }
+
+    private fun AuthPollResult.toTokens() =
+        SignInTokens(accountName, refreshToken, newGuardData?.ifEmpty { null })
+
+    private suspend fun translatingErrors(block: suspend () -> SignInTokens): SignInTokens = try {
+        block()
     } catch (e: SignInException) {
         throw e
     } catch (e: AuthenticationException) {
@@ -104,7 +120,7 @@ internal class SteamSignIn(private val client: SteamClient) {
         }
     }
 
-    private suspend fun poll(session: CredentialsAuthSession): AuthPollResult {
+    private suspend fun poll(session: AuthSession): AuthPollResult {
         val interval = (session.pollingInterval * 1000).toLong().coerceIn(1_000L, 10_000L)
         while (true) {
             session.pollAuthSessionStatus().await()?.let { return it }

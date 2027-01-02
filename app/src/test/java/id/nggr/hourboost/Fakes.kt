@@ -17,9 +17,12 @@ import id.nggr.hourboost.steam.session.SessionStorage
 import id.nggr.hourboost.steam.session.SettingsSource
 import id.nggr.hourboost.steam.session.StoredSession
 import id.nggr.hourboost.util.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 /** Stands in for the Steam network. Tests decide when each server reply arrives. */
 class FakeGateway : SteamGateway {
@@ -60,6 +63,18 @@ class FakeGateway : SteamGateway {
             }
         }
         return SignInTokens(request.username, "refresh-token", "guard-data")
+    }
+
+    /** Each new address is shown in turn. The sign-in is approved when [qrApproved] completes. */
+    val qrUrls = Channel<String>(Channel.UNLIMITED)
+    var qrApproved = CompletableDeferred<String>()
+
+    override suspend fun signInWithQr(show: (url: String) -> Unit): SignInTokens = coroutineScope {
+        val shown = launch { for (url in qrUrls) show(url) }
+        val name = qrApproved.await()
+        shown.cancel()
+        signInFailure?.let { throw SignInException(it) }
+        SignInTokens(name, "refresh-token", null)
     }
 
     override fun logOn(accountName: String, refreshToken: String) {

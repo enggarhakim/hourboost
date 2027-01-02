@@ -93,10 +93,12 @@ fun HomeScreen(
     val games by model.games.collectAsStateWithLifecycle()
     val selected by model.selected.collectAsStateWithLifecycle()
     val query by model.query.collectAsStateWithLifecycle()
+    val targets by model.targets.collectAsStateWithLifecycle()
     val sort by model.sortOrder.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     var sorting by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var aiming by remember { mutableStateOf<Game?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val active = remember(state.idle.appIds) { state.idle.appIds.toSet() }
 
@@ -208,7 +210,9 @@ fun HomeScreen(
                             order = sort,
                             checked = game.appId in selected,
                             idling = state.idle.phase == IdlePhase.RUNNING && game.appId in active,
+                            target = targets[game.appId],
                             onToggle = { model.toggle(game.appId) },
+                            onTarget = { aiming = game },
                             onRemove = { model.removeManual(game.appId) },
                         )
                     }
@@ -225,6 +229,14 @@ fun HomeScreen(
             cancelLabel = stringResource(R.string.cancel),
             onChoose = model::setSortOrder,
             onClose = { sorting = false },
+        )
+    }
+    aiming?.let { game ->
+        TargetDialog(
+            game = game,
+            current = targets[game.appId],
+            onSave = { model.setTarget(game.appId, it) },
+            onClose = { aiming = null },
         )
     }
     if (adding) AddGameDialog(onAdd = model::addManually, onClose = { adding = false })
@@ -305,7 +317,9 @@ private fun GameRow(
     order: SortOrder,
     checked: Boolean,
     idling: Boolean,
+    target: Int?,
     onToggle: () -> Unit,
+    onTarget: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val idlingText = stringResource(R.string.game_idling)
@@ -335,6 +349,12 @@ private fun GameRow(
         if (idling) Mark("*", on = true)
         if (!game.addedManually || game.playtimeMinutes > 0) {
             Text(detailOf(game, order), color = Palette.TextMuted, maxLines = 1)
+            if (checked) {
+                Command(
+                    target?.let { stringResource(R.string.target_hours, it) } ?: stringResource(R.string.target),
+                    onTarget,
+                )
+            }
         }
         if (game.addedManually) Command(stringResource(R.string.remove_game), onRemove)
     }
@@ -429,6 +449,46 @@ private fun AddGameDialog(onAdd: (String) -> Boolean, onClose: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
             if (invalid) Text("! ${stringResource(R.string.add_game_invalid)}", color = Palette.Error)
+        }
+    }
+}
+
+@Composable
+private fun TargetDialog(game: Game, current: Int?, onSave: (Int) -> Unit, onClose: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current?.toString().orEmpty()) }
+    var tooLow by rememberSaveable { mutableStateOf(false) }
+    TerminalDialog(
+        title = stringResource(R.string.target_title),
+        onDismiss = onClose,
+        actions = {
+            Command(stringResource(R.string.cancel), onClose)
+            Command(
+                stringResource(R.string.save),
+                {
+                    val hours = text.toIntOrNull() ?: 0
+                    tooLow = hours > 0 && hours * 60 <= game.playtimeMinutes
+                    if (!tooLow) {
+                        onSave(hours)
+                        onClose()
+                    }
+                },
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(game.title, color = Palette.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Paragraph(stringResource(R.string.target_help, Durations.playtime(game.playtimeMinutes)))
+            Prompt(
+                value = text,
+                onValueChange = { input ->
+                    text = input.filter { it in '0'..'9' }.take(5)
+                    tooLow = false
+                },
+                prompt = "h>",
+                label = stringResource(R.string.target_title),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            if (tooLow) Text("! ${stringResource(R.string.target_too_low)}", color = Palette.Error)
         }
     }
 }

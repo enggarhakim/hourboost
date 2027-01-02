@@ -5,7 +5,7 @@
 On GitHub Actions, for every push:
 
 - The debug and release packages build, and Android Lint reports no errors.
-- 67 unit tests pass. Some run the whole app logic and the Steam library against a simulated Steam server over an
+- 90 unit tests pass. Some run the whole app logic and the Steam library against a simulated Steam server over an
   encrypted connection, including an account with a friend and a group, which version 1.0.0 could not handle.
   Others cover the update check and download. The session logic is tested with sign-in with right and wrong
   codes, 32-game limit, start and stop, time limit, conflict with another device, backoff, rate limit,
@@ -19,7 +19,7 @@ On GitHub Actions, for every push:
   - The foreground service starts, and stops when it is not needed.
   - Every screen opens, with a library of 2,000 games.
 
-Size: about 4.4 MB for the release package and 22 MB for the debug package.
+Size: about 4.9 MB for the release package and 22 MB for the debug package.
 
 ## Not verified
 
@@ -28,7 +28,8 @@ Size: about 4.4 MB for the release package and 22 MB for the debug package.
 
 ## To check on a phone with a real account
 
-1. Sign in with each Steam Guard method you use, including one wrong code.
+1. Sign in with each Steam Guard method you use, including one wrong code, and with a QR code: scanned from
+   another phone, and with "open in steam" on the same phone.
 2. The game list matches Steam, including free games such as Dota 2 that you have not played.
 3. Idle one game, then several. Your Steam profile shows them, and playtime grows.
 4. Turn the screen off for an hour. Switch between Wi-Fi and mobile data. Use flight mode for a minute.

@@ -115,6 +115,7 @@ object Sources {
                 Source("Okio", APACHE, R.string.source_network, "https://github.com/square/okio"),
                 Source("Protocol Buffers", "BSD-3-Clause", R.string.source_protobuf, "https://github.com/protocolbuffers/protobuf"),
                 Source("Bouncy Castle", MIT, R.string.source_crypto, "https://www.bouncycastle.org/"),
+                Source("ZXing", APACHE, R.string.source_qr, "https://github.com/zxing/zxing"),
                 Source("Ktor", APACHE, R.string.source_support, "https://github.com/ktorio/ktor"),
                 Source("kotlinx-io", APACHE, R.string.source_support, "https://github.com/Kotlin/kotlinx-io"),
                 Source("Apache Commons Lang", APACHE, R.string.source_support, "https://github.com/apache/commons-lang"),

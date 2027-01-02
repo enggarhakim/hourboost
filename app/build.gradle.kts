@@ -28,8 +28,8 @@ android {
         applicationId = "id.nggr.hourboost"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.2.0"
+        versionCode = 5
+        versionName = "2.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -123,6 +123,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.protobuf.java)
     implementation(libs.bouncycastle)
+    implementation(libs.zxing)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -143,7 +144,7 @@ tasks.register("checkSources") {
         "com.squareup.okhttp3:" to "OkHttp", "com.squareup.okio:" to "Okio", "io.ktor:" to "Ktor",
         "in.dragonbra:javasteam" to "JavaSteam", "com.google.protobuf:" to "Protocol Buffers",
         "org.bouncycastle:" to "Bouncy Castle", "org.apache.commons:commons-lang3" to "Apache Commons Lang",
-        "org.slf4j:" to "SLF4J", "org.jspecify:" to "JSpecify", "com.google.guava:listenablefuture" to "ListenableFuture",
+        "com.google.zxing:" to "ZXing", "org.slf4j:" to "SLF4J", "org.jspecify:" to "JSpecify", "com.google.guava:listenablefuture" to "ListenableFuture",
         "com.android.tools:desugar_jdk_libs" to "desugar_jdk_libs",
     )
     val modules = listOf("releaseRuntimeClasspath", "coreLibraryDesugaring").map { name ->

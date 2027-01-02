@@ -15,6 +15,10 @@
     <string name="hide_password">hide</string>
     <string name="remember_session">remember session</string>
     <string name="sign_in">sign in</string>
+    <string name="sign_in_qr">qr code</string>
+    <string name="qr_title">sign in with a qr code</string>
+    <string name="qr_help">Scan this code with the Steam app on another phone. Is Steam on this phone? Tap \"open in steam\".</string>
+    <string name="qr_open">open in steam</string>
     <string name="cancel">cancel</string>
 
     <string name="guard_title">steam guard</string>
@@ -48,6 +52,7 @@
     <string name="status_online">connected</string>
 
     <string name="notice_limit">Idling stopped because your time limit was reached.</string>
+    <string name="notice_target">Idling stopped because every game reached its target.</string>
     <string name="notice_expired">Your Steam session has expired. Sign in again.</string>
     <string name="notice_replaced">Another client keeps taking over this Steam session, so HourBoost stopped.</string>
     <string name="notice_connection_lost">The connection to Steam was lost, so idling stopped.</string>
@@ -72,6 +77,12 @@
     <string name="sort_free">free</string>
     <string name="sort_paid">paid</string>
     <string name="game_idling">Idling now</string>
+    <string name="target">target</string>
+    <string name="target_hours">to %1$d h</string>
+    <string name="target_title">target hours</string>
+    <string name="target_help">This game stops idling when its total playtime on Steam reaches this many hours. It is at %1$s now. Leave it empty for no target.</string>
+    <string name="target_too_low">The game already has this playtime. Enter a higher number.</string>
+    <string name="save">save</string>
     <string name="remove_game">remove</string>
     <string name="empty_search">No game matches your search.</string>
     <string name="empty_waiting">Your games appear here once Steam has sent them.</string>
@@ -186,6 +197,11 @@
     <string name="update_other_key">This package is signed with a different key, so Android cannot install it over this version. Download it from GitHub, uninstall HourBoost, then install the new one.</string>
     <string name="changelog">what changed</string>
     <string name="update_new_in">New in %1$s</string>
+    <string-array name="changes_2_3_0">
+        <item>Fixed: HourBoost missed Steam\'s reports that you are playing on another device. It now waits for them before it idles.</item>
+        <item>Sign in with a QR code, without typing your password.</item>
+        <item>Target hours per game. A game stops at its target and the others go on.</item>
+    </string-array>
     <string-array name="changes_2_2_0">
         <item>The game list and titles are asked for again when an answer from Steam gets lost, instead of showing an error.</item>
     </string-array>
@@ -238,6 +254,7 @@
     <string name="source_network">Encrypted connections to Steam and GitHub</string>
     <string name="source_protobuf">Reads and writes Steam messages</string>
     <string name="source_crypto">Encrypts the password for Steam</string>
+    <string name="source_qr">Draws the QR code for the sign-in</string>
     <string name="source_support">Used by the libraries above</string>
     <string name="source_font">Typeface of the app</string>
     <string name="source_logo">Drawn for HourBoost: an analog clock, a plus sign and a game controller</string>

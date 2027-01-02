@@ -47,6 +47,10 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     val sortOrder: StateFlow<SortOrder> = graph.settings.settings.map { it.sortOrder }
         .stateIn(viewModelScope, SharingStarted.Eagerly, graph.settings.settings.value.sortOrder)
 
+    /** Hours of playtime at which a game stops idling, by App ID. */
+    val targets: StateFlow<Map<Int, Int>> = graph.settings.settings.map { it.targetHours }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, graph.settings.settings.value.targetHours)
+
     /** The visible games, or null until the first result is there. */
     val games: StateFlow<List<Game>?> = combine(
         graph.session.library,
@@ -86,6 +90,10 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setSortOrder(order: SortOrder) {
         viewModelScope.launch { graph.settings.setSortOrder(order) }
+    }
+
+    fun setTarget(appId: Int, hours: Int) {
+        viewModelScope.launch { graph.settings.setTarget(appId, hours) }
     }
 
     fun toggle(appId: Int) {

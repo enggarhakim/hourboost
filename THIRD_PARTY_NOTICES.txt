@@ -47,6 +47,7 @@ Apache License 2.0
 AndroidX and Jetpack Compose, Copyright The Android Open Source Project
 Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-io, JetBrains Annotations and Ktor, Copyright JetBrains s.r.o. and contributors
 OkHttp and Okio, Copyright Square, Inc.
+ZXing, Copyright ZXing authors
 Apache Commons Lang, Copyright The Apache Software Foundation
 Guava ListenableFuture, Copyright The Guava Authors
 JSpecify, Copyright The JSpecify Authors

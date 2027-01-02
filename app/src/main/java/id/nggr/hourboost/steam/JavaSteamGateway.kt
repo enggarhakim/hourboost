@@ -3,6 +3,7 @@ package id.nggr.hourboost.steam
 import id.nggr.hourboost.data.model.Game
 import id.nggr.hourboost.steam.authentication.SteamSignIn
 import id.nggr.hourboost.steam.connection.OkHttpSteamConnection
+import id.nggr.hourboost.steam.connection.PlayingReports
 import id.nggr.hourboost.steam.connection.SteamResults
 import id.nggr.hourboost.steam.library.LibraryRequest
 import id.nggr.hourboost.steam.library.Ownership
@@ -144,6 +145,7 @@ class JavaSteamGateway(
      */
     private fun createClient(scope: CoroutineScope) = SteamClient(configuration, scope).apply {
         UNUSED_HANDLERS.forEach { removeHandler(it) }
+        addHandler(PlayingReports())
     }
 
     override fun disconnect() = close()
@@ -228,6 +230,11 @@ class JavaSteamGateway(
     override suspend fun signIn(request: SignInRequest, guard: GuardPrompt): SignInTokens {
         val client = link?.client ?: throw SignInException(SignInError.CONNECTION)
         return SteamSignIn(client).run(request, guard)
+    }
+
+    override suspend fun signInWithQr(show: (url: String) -> Unit): SignInTokens {
+        val client = link?.client ?: throw SignInException(SignInError.CONNECTION)
+        return SteamSignIn(client).runWithQr(show)
     }
 
     override fun logOn(accountName: String, refreshToken: String) {

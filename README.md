@@ -27,6 +27,7 @@ langsung di atas versi lama, dan pengaturanmu tetap tersimpan.
 ## Fitur
 
 - Masuk dengan kata sandi dan Steam Guard: kode email, kode autentikator, atau persetujuan di aplikasi Steam.
+- Masuk dengan kode QR, tanpa mengetik kata sandi.
 - Idle hingga 32 game sekaligus, sesuai batas Steam, juga saat layar mati.
 - Menampilkan semua game, termasuk game gratis seperti Dota 2 yang belum pernah dimainkan.
 - Menambah game lewat App ID atau tautan Steam. Game itu tampil di urutan teratas.
@@ -34,6 +35,7 @@ langsung di atas versi lama, dan pengaturanmu tetap tersimpan.
 - Menampilkan status online dan sedang bermain di Steam, atau menyembunyikannya.
 - Lampu indikator: merah tidak idle, kuning menghubungkan atau menunggu, hijau sedang idle.
 - Terhubung ulang sendiri, dan berhenti sementara saat kamu bermain di perangkat lain.
+- Target jam per game. Game berhenti saat mencapai target, yang lain tetap berjalan.
 - Batas waktu idle dan log diagnostik tanpa data akun.
 - Tema terang, gelap, dan OLED dengan tujuh warna aksen, dalam bahasa Indonesia dan Inggris.
 - Ketuk nomor versi untuk melihat riwayat perubahan dan memasang pembaruan dari GitHub.
@@ -48,7 +50,6 @@ Tidak ada pelacakan. Aplikasi hanya menghubungi Steam, dan GitHub saat kamu menc
 - Android dan beberapa merek ponsel masih bisa menghentikan aplikasi di latar belakang. Sesi dilanjutkan saat diizinkan.
 - Penghitung waktu berjalan di ponsel. Hanya jam main di daftar yang berasal dari Steam, dan bisa terlambat diperbarui.
 - "Gratis" dan "berbayar" menunjukkan cara game masuk ke akunmu, bukan harganya sekarang.
-- Belum bisa masuk dengan kode QR.
 - Keluar akun menghapus sesi dari ponsel. Untuk mencabutnya di Steam juga, pakai "Deauthorize all devices" di
   pengaturan Steam Guard.
 

@@ -70,9 +70,15 @@ class SteamSessionManagerTest {
             test.runCurrent()
         }
 
-        fun comeOnline() {
+        fun logOn() {
             send(SteamEvent.Connected(gateway.attempt))
             send(SteamEvent.LoggedOn(gateway.attempt, 76561190000000001L))
+        }
+
+        /** Steam reports after every logon whether another device is playing. */
+        fun comeOnline() {
+            logOn()
+            send(SteamEvent.PlayingElsewhere(gateway.attempt, blocked = false))
         }
 
         fun idle(vararg ids: Int) {
@@ -114,6 +120,52 @@ class SteamSessionManagerTest {
         assertEquals(ConnectionStatus.ONLINE, rig.state.status)
         assertEquals("newuser", rig.sessions.stored!!.accountName)
         assertEquals(76561190000000002L, rig.sessions.stored!!.steamId)
+    }
+
+    @Test fun `sign-in with a QR code shows each new address and then logs on`() = runTest {
+        val rig = Rig(this, stored = null)
+        rig.start()
+        rig.manager.signInWithQr(remember = true)
+        runCurrent()
+        assertTrue("The app stays alive while the code is approved", rig.state.needsService)
+        rig.send(SteamEvent.Connected(rig.gateway.attempt))
+        rig.gateway.qrUrls.send("https://s.team/q/1/1")
+        runCurrent()
+        assertEquals("https://s.team/q/1/1", rig.state.qrUrl)
+        rig.gateway.qrUrls.send("https://s.team/q/1/2")
+        rig.pass(60_000)
+        assertEquals("https://s.team/q/1/2", rig.state.qrUrl)
+
+        rig.gateway.qrApproved.complete("newuser")
+        runCurrent()
+        assertNull(rig.state.qrUrl)
+        assertEquals(listOf("newuser" to "refresh-token"), rig.gateway.logOns)
+        rig.send(SteamEvent.LoggedOn(rig.gateway.attempt, 76561190000000002L))
+        assertEquals("newuser", rig.sessions.stored!!.accountName)
+    }
+
+    @Test fun `a QR sign-in can be cancelled or can expire, and then started again`() = runTest {
+        val rig = Rig(this, stored = null)
+        rig.start()
+        rig.manager.signInWithQr(remember = true)
+        runCurrent()
+        rig.send(SteamEvent.Connected(rig.gateway.attempt))
+        rig.gateway.qrUrls.send("https://s.team/q/1/1")
+        runCurrent()
+        rig.manager.cancelSignIn()
+        runCurrent()
+        assertEquals(ConnectionStatus.SIGNED_OUT, rig.state.status)
+        assertNull(rig.state.qrUrl)
+        assertNull(rig.state.signInError)
+
+        rig.gateway.signInFailure = SignInError.GUARD_EXPIRED
+        rig.manager.signInWithQr(remember = true)
+        runCurrent()
+        rig.send(SteamEvent.Connected(rig.gateway.attempt))
+        rig.gateway.qrApproved.complete("")
+        runCurrent()
+        assertEquals(SignInError.GUARD_EXPIRED, rig.state.signInError)
+        assertNull(rig.state.qrUrl)
     }
 
     @Test fun `session is kept in memory only when the user does not want it remembered`() = runTest {
@@ -259,16 +311,54 @@ class SteamSessionManagerTest {
         assertFalse(rig.state.idle.isRequested)
     }
 
-    @Test fun `starting while offline connects and then plays`() = runTest {
+    @Test fun `starting while offline connects and plays once Steam says the account is free`() = runTest {
         val rig = Rig(this)
         rig.start(visible = false)
         assertTrue(rig.gateway.attempts.isEmpty())
         rig.idle(570)
         assertEquals(IdlePhase.RECOVERING, rig.state.idle.phase)
-        rig.comeOnline()
-        assertTrue("Waits for a report about other devices first", rig.gateway.played.isEmpty())
-        rig.pass(3_000)
+        rig.logOn()
+        rig.pass(8_000)
+        assertTrue("A slow report is waited for", rig.gateway.played.isEmpty())
+        rig.send(SteamEvent.PlayingElsewhere(rig.gateway.attempt, blocked = false))
         assertEquals(listOf(listOf(570)), rig.gateway.played)
+        rig.pass(60_000)
+        assertEquals("And played only once", 1, rig.gateway.played.size)
+    }
+
+    @Test fun `a start right after the logon waits for the report as well`() = runTest {
+        val rig = Rig(this)
+        rig.start()
+        rig.logOn()
+        rig.idle(570)
+        assertTrue(rig.gateway.played.isEmpty())
+        rig.send(SteamEvent.PlayingElsewhere(rig.gateway.attempt, blocked = true))
+        assertEquals(IdlePhase.BLOCKED, rig.state.idle.phase)
+        rig.pass(600_000)
+        assertTrue("The game on the other device is never disturbed", rig.gateway.played.isEmpty())
+    }
+
+    @Test fun `plays after a while when Steam sends no report`() = runTest {
+        val rig = Rig(this)
+        rig.start()
+        rig.logOn()
+        rig.idle(570)
+        rig.pass(15_000)
+        assertEquals(listOf(listOf(570)), rig.gateway.played)
+    }
+
+    @Test fun `every new connection waits for its own report`() = runTest {
+        val rig = Rig(this)
+        rig.start()
+        rig.comeOnline()
+        rig.idle(570)
+        rig.send(SteamEvent.Disconnected(rig.gateway.attempt))
+        rig.pass(2_000)
+        rig.logOn()
+        rig.pass(8_000)
+        assertEquals(1, rig.gateway.played.size)
+        rig.send(SteamEvent.PlayingElsewhere(rig.gateway.attempt, blocked = false))
+        assertEquals(2, rig.gateway.played.size)
     }
 
     @Test fun `stops by itself when the limit is reached`() = runTest {
@@ -282,6 +372,91 @@ class SteamSessionManagerTest {
         assertEquals(IdlePhase.STOPPED, rig.state.idle.phase)
         assertEquals(Notice.IDLE_LIMIT_REACHED, rig.state.notice)
         assertEquals(emptyList<Int>(), rig.gateway.played.last())
+    }
+
+    // Dota 2 starts at 90 minutes and Counter-Strike at 600, see FakeGateway.
+
+    @Test fun `a game stops at its target and the others go on`() = runTest {
+        val rig = Rig(this, settings = AppSettings(targetHours = mapOf(570 to 2)))
+        rig.start()
+        rig.comeOnline()
+        rig.idle(570, 10)
+        rig.pass(29 * 60_000L)
+        assertEquals(listOf(570, 10), rig.state.idle.appIds)
+        rig.pass(60_000L)
+        assertEquals(listOf(10), rig.gateway.played.last())
+        assertEquals(listOf(10), rig.state.idle.appIds)
+        assertEquals(IdlePhase.RUNNING, rig.state.idle.phase)
+        assertEquals(listOf(10), rig.settings.checkpoint!!.appIds)
+    }
+
+    @Test fun `idling ends when the last target is reached`() = runTest {
+        val rig = Rig(this, settings = AppSettings(targetHours = mapOf(570 to 2, 10 to 11)))
+        rig.start()
+        rig.comeOnline()
+        rig.idle(570, 10)
+        rig.pass(60 * 60_000L)
+        assertEquals(IdlePhase.STOPPED, rig.state.idle.phase)
+        assertEquals(Notice.TARGET_REACHED, rig.state.notice)
+        assertEquals(emptyList<Int>(), rig.gateway.played.last())
+    }
+
+    @Test fun `a game already at its target is never started`() = runTest {
+        val rig = Rig(this, settings = AppSettings(targetHours = mapOf(570 to 1)))
+        rig.start()
+        rig.comeOnline()
+        rig.idle(570)
+        assertTrue(rig.gateway.played.isEmpty())
+        assertEquals(Notice.TARGET_REACHED, rig.state.notice)
+    }
+
+    @Test fun `only time spent idling counts towards a target`() = runTest {
+        val rig = Rig(this, settings = AppSettings(targetHours = mapOf(570 to 2)))
+        rig.start()
+        rig.comeOnline()
+        rig.idle(10)
+        rig.pass(20 * 60_000L)
+        rig.idle(570)
+        rig.pass(20 * 60_000L)
+        rig.send(SteamEvent.PlayingElsewhere(rig.gateway.attempt, blocked = true))
+        rig.pass(3_600_000L)
+        rig.send(SteamEvent.PlayingElsewhere(rig.gateway.attempt, blocked = false))
+        rig.pass(60_000L)
+        assertEquals(IdlePhase.RUNNING, rig.state.idle.phase)
+        rig.pass(9 * 60_000L)
+        assertEquals(IdlePhase.RUNNING, rig.state.idle.phase)
+        rig.pass(60_000L)
+        assertEquals(Notice.TARGET_REACHED, rig.state.notice)
+    }
+
+    @Test fun `refreshing the games neither loses nor doubles idled time`() = runTest {
+        val rig = Rig(this, settings = AppSettings(targetHours = mapOf(570 to 2)))
+        rig.start()
+        rig.comeOnline()
+        rig.idle(570)
+        rig.pass(10 * 60_000L)
+        rig.manager.refreshLibrary() // Steam has not counted anything yet.
+        rig.pass(10 * 60_000L)
+        rig.gateway.games = listOf(Game(570, "Dota 2", 105)) // 15 of the 20 minutes.
+        rig.manager.refreshLibrary()
+        rig.pass(9 * 60_000L)
+        assertEquals(IdlePhase.RUNNING, rig.state.idle.phase)
+        rig.pass(60_000L)
+        assertEquals(Notice.TARGET_REACHED, rig.state.notice)
+    }
+
+    @Test fun `a target set while idling applies at once`() = runTest {
+        val rig = Rig(this)
+        rig.start()
+        rig.comeOnline()
+        rig.idle(570, 10)
+        rig.pass(10 * 60_000L)
+        rig.settings.settings.value = AppSettings(targetHours = mapOf(570 to 1))
+        runCurrent()
+        assertEquals(listOf(10), rig.gateway.played.last())
+        rig.settings.settings.value = AppSettings()
+        runCurrent()
+        assertEquals(listOf(10), rig.state.idle.appIds)
     }
 
     @Test fun `appearing online follows the setting`() = runTest {
@@ -415,7 +590,6 @@ class SteamSessionManagerTest {
         }
         rig.pass(16_000)
         rig.comeOnline()
-        rig.pass(3_000)
         assertEquals(listOf(570, 10), rig.gateway.played.last())
         assertEquals("Time offline does not count", 7_000L, rig.state.idle.elapsedMillis(currentTime))
     }
@@ -539,7 +713,6 @@ class SteamSessionManagerTest {
         runCurrent()
         assertEquals(true, resumed)
         rig.comeOnline()
-        rig.pass(3_000)
         assertEquals(listOf(listOf(570)), rig.gateway.played)
         assertEquals(90_000L, rig.state.idle.elapsedMillis(currentTime))
     }

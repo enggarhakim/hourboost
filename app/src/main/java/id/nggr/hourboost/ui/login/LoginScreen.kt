@@ -73,6 +73,8 @@ fun LoginScreen(
     state: SteamState,
     settings: AppSettings,
     onSignIn: (username: String, password: String, remember: Boolean) -> Unit,
+    onSignInWithQr: (remember: Boolean) -> Unit,
+    onOpenPage: (String) -> Unit,
     onSubmitCode: (String) -> Unit,
     onCancel: () -> Unit,
     onDismissNotice: () -> Unit,
@@ -112,10 +114,11 @@ fun LoginScreen(
             Warning(stringResource(noticeText(it)), stringResource(R.string.dismiss), onDismissNotice)
         }
         val guard = state.guard
-        if (guard == null) {
-            Credentials(state, onSignIn, onCancel)
-        } else {
-            SteamGuard(guard, onSubmitCode, onCancel)
+        val qrUrl = state.qrUrl
+        when {
+            guard != null -> SteamGuard(guard, onSubmitCode, onCancel)
+            qrUrl != null -> QrSignIn(qrUrl, onOpenPage, onCancel)
+            else -> Credentials(state, onSignIn, onSignInWithQr, onCancel)
         }
         Spacer(Modifier.height(8.dp))
         AppearanceOptions(settings, onTheme, onAccent, onLanguage) { open ->
@@ -140,6 +143,7 @@ fun LoginScreen(
 private fun Credentials(
     state: SteamState,
     onSignIn: (String, String, Boolean) -> Unit,
+    onSignInWithQr: (Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     val busy = state.status == ConnectionStatus.SIGNING_IN
@@ -209,7 +213,22 @@ private fun Credentials(
         Output(stringResource(R.string.status_signing_in) + "...", Palette.Warning)
         Command(stringResource(R.string.cancel), onCancel)
     } else {
-        Command(stringResource(R.string.sign_in), submit, enabled = canSubmit)
+        Row(horizontalArrangement = Arrangement.spacedBy(CommandGap)) {
+            Command(stringResource(R.string.sign_in), submit, enabled = canSubmit)
+            Command(stringResource(R.string.sign_in_qr), { onSignInWithQr(rememberMe) })
+        }
+    }
+}
+
+@Composable
+private fun QrSignIn(url: String, onOpenPage: (String) -> Unit, onCancel: () -> Unit) {
+    Heading("# ${stringResource(R.string.qr_title)}")
+    Text(stringResource(R.string.qr_help), textAlign = TextAlign.Center)
+    QrCode(url, stringResource(R.string.qr_title))
+    Output(stringResource(R.string.guard_waiting) + "...", Palette.Warning)
+    Row(horizontalArrangement = Arrangement.spacedBy(CommandGap)) {
+        Command(stringResource(R.string.qr_open), { onOpenPage(url) })
+        Command(stringResource(R.string.cancel), onCancel)
     }
 }
 
